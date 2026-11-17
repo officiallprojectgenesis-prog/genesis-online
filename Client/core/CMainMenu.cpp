@@ -1078,23 +1078,18 @@ bool CMainMenu::OnQuickConnectButtonClick(CGUIElement* pElement, bool left)
     if (m_ucFade != FADE_VISIBLE)
         return false;
 
-    if (left)
+    if (!g_pCore->IsNetworkReady())
     {
-        if (!g_pCore->IsNetworkReady())
-        {
-            ShowNetworkNotReadyWindow();
-            return true;
-        }
-
-        g_pCore->GetConnectManager()->SetQuickConnect(true);
-        g_pCore->GetCommands()->Execute("reconnect", "");
-    }
-    else
-    {
-        m_ServerBrowser.SetVisible(true);
-        m_ServerBrowser.OnQuickConnectButtonClick();
+        ShowNetworkNotReadyWindow();
+        return true;
     }
 
+    std::string nick;
+    CVARS_GET("nick", nick);
+    if (!g_pCore->IsValidNick(nick.c_str()))
+        nick = "Player";
+
+    g_pCore->GetConnectManager()->Connect("projectgenesis.duckdns.org", 33333, nick.c_str(), "", true, true);
     return true;
 }
 

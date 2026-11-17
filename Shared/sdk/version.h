@@ -61,9 +61,9 @@
 #endif
 
 #ifdef MTA_CLIENT
-    #define MTA_DM_FULL_STRING "MTA:SA Client"
+    #define MTA_DM_FULL_STRING "Project Genesis Client"
 #else
-    #define MTA_DM_FULL_STRING "MTA:SA Server"
+    #define MTA_DM_FULL_STRING "Project Genesis Server"
 #endif
 
 // MTA_MAETRO is defined in premake5.lua
