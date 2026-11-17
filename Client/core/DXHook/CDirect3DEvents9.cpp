@@ -675,6 +675,10 @@ void CDirect3DEvents9::OnPresent(IDirect3DDevice9* pDevice, IDirect3DDevice9* pS
     if (bTookScreenShot && g_pCore->IsWebCoreLoaded())
         g_pCore->GetWebCore()->OnPostScreenshot();
 
+    // Draw connection loading screen BEFORE CEGUI so CEGUI (console, chat, dialogs)
+    // and mouse cursor render cleanly on top of the loading artwork
+    CGraphics::GetSingleton().DrawConnectionLoadingScreen();
+
     // Draw the GUI
     CLocalGUI::GetSingleton().Draw();
 
@@ -685,10 +689,6 @@ void CDirect3DEvents9::OnPresent(IDirect3DDevice9* pDevice, IDirect3DDevice9* pS
     CLocalGUI::GetSingleton().DrawMouseCursor();
 
     RunBorderlessToneMap(pStateDevice);
-
-    // Draw last so the connection transition also covers CEGUI, CEF and the
-    // cursor. The same renderer is used by the stall-safe progress path.
-    CGraphics::GetSingleton().DrawConnectionLoadingScreen();
 
     CGraphics::GetSingleton().DidRenderScene();
 

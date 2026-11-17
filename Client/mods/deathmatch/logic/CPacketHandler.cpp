@@ -1245,6 +1245,8 @@ void CPacketHandler::Packet_PlayerSpawn(NetBitStreamInterface& bitStream)
         // Is it the local player?
         if (pPlayer->IsLocalPlayer())
         {
+            g_pClientGame->EndConnectionLoading();
+
             // Reset vehicle in/out stuff
             pPlayer->ResetVehicleInOut();
 

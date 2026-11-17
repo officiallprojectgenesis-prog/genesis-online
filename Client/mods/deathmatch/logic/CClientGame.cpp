@@ -3656,18 +3656,42 @@ void CClientGame::EndConnectionLoading()
 
 void CClientGame::PulseConnectionLoading()
 {
-    if (!m_bConnectionLoadingActive || m_Status != STATUS_JOINED || !m_bGameLoaded)
+    if (!m_bConnectionLoadingActive)
         return;
 
-    if (m_pResourceFileDownloadManager && m_pResourceFileDownloadManager->IsTransferringInitialFiles())
-        return;
-
-    // If the server has displayed a cursor (e.g. login, character select, or dialog GUI)
-    // or the quiet window has elapsed, dismiss the loading overlay immediately.
-    if ((g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled()) ||
-        m_ConnectionLoadingActivityTimer.Get() >= 1500)
+    // Global safety watchdog: if connection loading has been active for more than 20 seconds,
+    // never leave the player trapped behind a blind opaque overlay.
+    if (m_ConnectionLoadingActivityTimer.Get() >= 20000)
     {
         EndConnectionLoading();
+        return;
+    }
+
+    if (m_bGameLoaded && m_Status == STATUS_JOINED)
+    {
+        // If the server has displayed a cursor (e.g. login, character select, or dialog GUI), dismiss immediately
+        if (g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled())
+        {
+            EndConnectionLoading();
+            return;
+        }
+
+        // If initial files are transferring
+        if (m_pResourceFileDownloadManager && m_pResourceFileDownloadManager->IsTransferringInitialFiles())
+        {
+            // If download activity has been stalled without progress for > 10 seconds, dismiss
+            if (m_ConnectionLoadingActivityTimer.Get() >= 10000)
+            {
+                EndConnectionLoading();
+            }
+            return;
+        }
+
+        // Once initial files are done, dismiss after 1 second
+        if (m_ConnectionLoadingActivityTimer.Get() >= 1000)
+        {
+            EndConnectionLoading();
+        }
     }
 }
 

@@ -2561,6 +2561,10 @@ void CGraphics::DrawConnectionLoadingScreen()
     if (!m_bConnectionLoadingActive || g_pCore->IsWindowMinimized())
         return;
 
+    // Do not obstruct the user if console, main menu, or a message box is open
+    if ((g_pCore->GetConsole() && g_pCore->GetConsole()->IsVisible()) || g_pCore->IsMenuVisible() || g_pCore->HasNativeMessageBox())
+        return;
+
     EnsureConnectionLoadingTexture();
 
     const float viewportWidth = static_cast<float>(GetViewportWidth());
@@ -2628,6 +2632,9 @@ void CGraphics::DrawConnectionLoadingScreen()
     if (m_fConnectionLoadingProgress >= 0.0f)
     {
         DrawRectangle(barX, barY, barWidth * m_fConnectionLoadingProgress, barHeight, 0xFF10B981);
+        SString strPercent("%d%%", static_cast<int>(m_fConnectionLoadingProgress * 100.0f));
+        DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
+                   strPercent, textScale, textScale, DT_RIGHT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
     }
     else
     {

@@ -199,7 +199,16 @@ void CResourceFileDownloadManager::DoPulse()
     GetTransferBox()->SetDownloadProgress(uiDownloadedSizeTotal);
     const uint64_t totalSize = GetTransferBox()->GetDownloadTotalSize();
     const float    progress = totalSize > 0 ? static_cast<float>(static_cast<double>(uiDownloadedSizeTotal) / totalSize) : -1.0f;
-    g_pClientGame->UpdateConnectionLoading(_("Downloading resources"), progress);
+    if (totalSize > 0)
+    {
+        double downloadedMB = static_cast<double>(uiDownloadedSizeTotal) / (1024.0 * 1024.0);
+        double totalMB = static_cast<double>(totalSize) / (1024.0 * 1024.0);
+        g_pClientGame->UpdateConnectionLoading(SString("Downloading resources (%.1f / %.1f MB)", downloadedMB, totalMB), progress);
+    }
+    else
+    {
+        g_pClientGame->UpdateConnectionLoading(_("Downloading resources"), progress);
+    }
     GetTransferBox()->DoPulse();
 
     // Call Lua event 'onClientTransferBoxProgressChange'
@@ -228,7 +237,7 @@ void CResourceFileDownloadManager::DoPulse()
         // Loading scripts/configs can stall after network transfer reaches
         // 100%, so keep the same native screen and switch to an honest
         // indeterminate phase before doing that work.
-        g_pClientGame->UpdateConnectionLoading(_("Processing resources"));
+        g_pClientGame->UpdateConnectionLoading(_("Processing resources"), 1.0f);
 
         // Load our newly ready resources
         g_pClientGame->GetResourceManager()->OnDownloadGroupFinished();
