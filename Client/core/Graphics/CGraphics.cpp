@@ -2618,16 +2618,16 @@ void CGraphics::DrawConnectionLoadingScreen()
 
     if (!m_strConnectionLoadingStatus.empty())
     {
-        DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFFE4D29F,
+        DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
                    m_strConnectionLoadingStatus, textScale, textScale, DT_LEFT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
     }
 
     DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xD8000000);
-    DrawRectangle(barX, barY, barWidth, barHeight, 0xB04A5A6B);
+    DrawRectangle(barX, barY, barWidth, barHeight, 0xB0062D1E);
 
     if (m_fConnectionLoadingProgress >= 0.0f)
     {
-        DrawRectangle(barX, barY, barWidth * m_fConnectionLoadingProgress, barHeight, 0xFFACCBF1);
+        DrawRectangle(barX, barY, barWidth * m_fConnectionLoadingProgress, barHeight, 0xFF10B981);
     }
     else
     {
@@ -2640,7 +2640,7 @@ void CGraphics::DrawConnectionLoadingScreen()
         const float clippedStart = std::max(barX, segmentX);
         const float clippedEnd = std::min(barX + barWidth, segmentX + segmentWidth);
         if (clippedEnd > clippedStart)
-            DrawRectangle(clippedStart, barY, clippedEnd - clippedStart, barHeight, 0xFFACCBF1);
+            DrawRectangle(clippedStart, barY, clippedEnd - clippedStart, barHeight, 0xFF10B981);
     }
 
     m_ActiveBlendMode = savedBlendMode;

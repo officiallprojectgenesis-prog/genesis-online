@@ -3662,13 +3662,13 @@ void CClientGame::PulseConnectionLoading()
     if (m_pResourceFileDownloadManager && m_pResourceFileDownloadManager->IsTransferringInitialFiles())
         return;
 
-    // There is no protocol-level "all client initialization rendered" packet.
-    // A short quiet window joins consecutive resource/entity packets without
-    // tying the overlay to player spawn, which may be intentionally delayed by
-    // a server-side login flow.
-    constexpr unsigned long CONNECTION_LOADING_QUIET_MS = 1500;
-    if (m_ConnectionLoadingActivityTimer.Get() >= CONNECTION_LOADING_QUIET_MS)
+    // If the server has displayed a cursor (e.g. login, character select, or dialog GUI)
+    // or the quiet window has elapsed, dismiss the loading overlay immediately.
+    if ((g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled()) ||
+        m_ConnectionLoadingActivityTimer.Get() >= 1500)
+    {
         EndConnectionLoading();
+    }
 }
 
 void CClientGame::SetupGlobalLuaEvents()
