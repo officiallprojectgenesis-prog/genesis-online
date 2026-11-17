@@ -2039,18 +2039,25 @@ void CCore::SetConnected(bool bConnected)
     m_pLocalGUI->GetMainMenu()->SetIsIngame(bConnected);
     UpdateIsWindowMinimized();  // Force update of stuff
 
-    if (g_pCore->GetCVars()->GetValue("allow_discord_rpc", false))
+    if (g_pCore->GetCVars()->GetValue("allow_discord_rpc", true))
     {
         const auto discord = g_pCore->GetDiscord();
-        if (!discord->IsDiscordRPCEnabled())
-            discord->SetDiscordRPCEnabled(true);
+        if (discord)
+        {
+            if (!discord->IsDiscordRPCEnabled())
+                discord->SetDiscordRPCEnabled(true);
 
-        discord->SetPresenceState(bConnected ? _("In-game") : _("Main menu"), false);
-        discord->SetPresenceStartTimestamp(0);
-        discord->SetPresenceDetails("", false);
+            std::string strNick = "Player";
+            g_pCore->GetCVars()->Get("nick", strNick);
 
-        if (bConnected)
-            discord->SetPresenceStartTimestamp(time(nullptr));
+            discord->SetPresenceState(bConnected ? "Playing Project Genesis" : "Main menu", false);
+            discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
+
+            if (bConnected)
+                discord->SetPresenceStartTimestamp(time(nullptr));
+            else
+                discord->SetPresenceStartTimestamp(0);
+        }
     }
 }
 

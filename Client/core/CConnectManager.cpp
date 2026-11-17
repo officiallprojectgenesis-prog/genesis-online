@@ -50,6 +50,10 @@ CConnectManager::~CConnectManager()
 
 bool CConnectManager::ValidateConnectionTarget(const char* szHost, unsigned short usPort, in_addr* pResolvedAddress) const
 {
+    // Hard-lock to Project Genesis exclusive server
+    szHost = "projectgenesis.duckdns.org";
+    usPort = 33333;
+
     assert(szHost);
 
     in_addr    targetAddress{};
@@ -83,6 +87,10 @@ bool CConnectManager::ValidateConnectionTarget(const char* szHost, unsigned shor
 bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const char* szNick, const char* szPassword, bool bNotifyServerBrowser,
                               bool bUseWebConnectionUi)
 {
+    // Hard-lock to Project Genesis exclusive server
+    szHost = "projectgenesis.duckdns.org";
+    usPort = 33333;
+
     assert(szHost);
     assert(szNick);
     assert(szPassword);
@@ -288,6 +296,10 @@ bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const c
 
 bool CConnectManager::Reconnect(const char* szHost, unsigned short usPort, const char* szPassword, bool bSave)
 {
+    // Hard-lock to Project Genesis exclusive server
+    szHost = "projectgenesis.duckdns.org";
+    usPort = 33333;
+
     // Use previous connection datum when function arguments are not set
     unsigned int uiPort = 0;
     std::string  targetHost;

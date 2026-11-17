@@ -171,6 +171,7 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pVersion->SetPosition(CVector2D(0.855f, 0.512f), true);
     m_pVersion->SetSize(CVector2D((32 / NATIVE_RES_X) * m_iMenuSizeX, (32 / NATIVE_RES_Y) * m_iMenuSizeY), false);
     m_pVersion->SetProperty("InheritsAlpha", "False");
+    m_pVersion->SetVisible(false);
 
     // Neon Identity is platform-level rather than server-specific, so its
     // entry point lives in the client menu and the resulting session can be
@@ -180,12 +181,14 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pNeonIdentityButton->SetSize(CVector2D(0.22f, 0.034f), true);
     m_pNeonIdentityButton->SetClickHandler(GUI_CALLBACK(&CMainMenu::OnNeonIdentityButtonClick, this));
     m_pNeonIdentityButton->SetZOrderingEnabled(false);
+    m_pNeonIdentityButton->SetVisible(false);
 
     m_pNeonIdentityStatus = reinterpret_cast<CGUILabel*>(pManager->CreateLabel(m_pCanvas, ""));
     m_pNeonIdentityStatus->SetPosition(CVector2D(0.73f, 0.082f), true);
     m_pNeonIdentityStatus->SetSize(CVector2D(0.22f, 0.026f), true);
     m_pNeonIdentityStatus->SetHorizontalAlign(CGUI_ALIGN_HORIZONTALCENTER);
     m_pNeonIdentityStatus->SetFont("default-small");
+    m_pNeonIdentityStatus->SetVisible(false);
     UpdateNeonIdentityControls();
 
     float fBase = 0.613f;
@@ -194,22 +197,10 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pDisconnect = CreateItem(MENU_ITEM_DISCONNECT, "menu_disconnect.png", CVector2D(0.168f, fBase + fGap * 0));
     m_pDisconnect->image->SetVisible(false);
 
-    // Create the menu items
-    // Filepath, Relative position, absolute native size
-    // And the font for the graphics is ?
+    // Create the menu items - Only Quick Connect, Settings, Quit
     int iMenuItemIndex = 0;
     m_menuItems.push_back(CreateItem(MENU_ITEM_QUICK_CONNECT, "menu_quick_connect.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
-    m_menuItems.push_back(CreateItem(MENU_ITEM_BROWSE_SERVERS, "menu_browse_servers.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
-
-    // Only add Host Game and Map Editor if server folder exists
-    if (DirectoryExists(CalcMTASAPath("server")))
-    {
-        m_menuItems.push_back(CreateItem(MENU_ITEM_HOST_GAME, "menu_host_game.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
-        m_menuItems.push_back(CreateItem(MENU_ITEM_MAP_EDITOR, "menu_map_editor.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
-    }
-
     m_menuItems.push_back(CreateItem(MENU_ITEM_SETTINGS, "menu_settings.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
-    m_menuItems.push_back(CreateItem(MENU_ITEM_ABOUT, "menu_about.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
     m_menuItems.push_back(CreateItem(MENU_ITEM_QUIT, "menu_quit.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
 
     // We store the position of the top item, and the second item.  These will be useful later
@@ -314,20 +305,26 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_Settings.SetVisible(false);
     m_Credits.SetVisible(false);
     m_pNewsBrowser->SetVisible(false);
-    m_pLanguageSelector = new CLanguageSelector(m_pCanvas);
+    m_pLanguageSelector = nullptr;
 
     // We're not ingame
     SetIsIngame(false);
 
     // Discord
-    if (g_pCore->GetCVars()->GetValue("allow_discord_rpc", false))
     {
         auto discord = g_pCore->GetDiscord();
-        if (!discord->IsDiscordRPCEnabled())
-            discord->SetDiscordRPCEnabled(true);
+        if (discord)
+        {
+            if (!discord->IsDiscordRPCEnabled())
+                discord->SetDiscordRPCEnabled(true);
 
-        discord->SetPresenceState(_("Main menu"), false);
-        discord->SetPresenceStartTimestamp(0);
+            std::string strNick = "Player";
+            g_pCore->GetCVars()->Get("nick", strNick);
+
+            discord->SetPresenceState("Main menu", false);
+            discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
+            discord->SetPresenceStartTimestamp(0);
+        }
     }
     // Store the pointer to the graphics subsystem
     m_pGraphics = CGraphics::GetSingletonPtr();
@@ -767,7 +764,8 @@ void CMainMenu::Update()
     // Call subdialog pulses
     m_ServerBrowser.Update();
     m_ServerInfo.DoPulse();
-    m_pLanguageSelector->DoPulse();
+    if (m_pLanguageSelector)
+        m_pLanguageSelector->DoPulse();
     if (m_pServerBrowserWeb)
     {
         // Keep legacy controls alive for their native dialogs and fallback,
@@ -824,22 +822,10 @@ bool CMainMenu::OnNeonIdentityButtonClick(CGUIElement* pElement)
 
 void CMainMenu::UpdateNeonIdentityControls()
 {
-    CNeonIdentityManager* identity = g_pCore->GetNeonIdentityManager();
-    if (!identity || !m_pNeonIdentityButton || !m_pNeonIdentityStatus)
-        return;
-
-    // Signing out is a main-menu account action. Hiding the control in-game
-    // avoids invalidating the identity while a server session is active.
-    m_pNeonIdentityButton->SetVisible(!g_pCore->IsConnected());
-
-    if (identity->IsSigningIn())
-        m_pNeonIdentityButton->SetText(_("Cancel Discord sign-in"));
-    else if (identity->IsAuthenticated())
-        m_pNeonIdentityButton->SetText(_("Sign out of SA:O"));
-    else
-        m_pNeonIdentityButton->SetText(_("Connect Discord account"));
-
-    m_pNeonIdentityStatus->SetText(_(identity->GetStatusText().c_str()));
+    if (m_pNeonIdentityButton)
+        m_pNeonIdentityButton->SetVisible(false);
+    if (m_pNeonIdentityStatus)
+        m_pNeonIdentityStatus->SetVisible(false);
 }
 
 void CMainMenu::Show(bool bOverlay)
