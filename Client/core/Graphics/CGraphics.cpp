@@ -2522,11 +2522,14 @@ void CGraphics::EnsureConnectionLoadingTexture()
 void CGraphics::BeginConnectionLoading(const SString& status)
 {
     m_bConnectionLoadingActive = true;
-    m_fConnectionLoadingProgress = -1.0f;
-    m_strConnectionLoadingStatus = status;
+    m_fConnectionLoadingProgress = 0.05f;
+    m_fConnectionLoadingSmoothedProgress = 0.05f;
+    m_strConnectionLoadingStatus = status.empty() ? SString("%s", "Project Genesis // Connecting...") : status;
     m_uiConnectionLoadingArtwork = 1 + static_cast<uint>(GetTickCount64_() % 14);
     m_ConnectionLoadingAnimTimer.Reset();
     m_ConnectionLoadingTotalTimer.Reset();
+    m_ConnectionLoadingCompleteTimer.Reset();
+    m_bConnectionLoadingReachedHundred = false;
 
     // Select one image per connection and load only that image. Loading all
     // fourteen would waste a large amount of D3D9 video memory.
@@ -2540,7 +2543,8 @@ void CGraphics::UpdateConnectionLoading(const SString& status, float progress)
         return;
 
     m_strConnectionLoadingStatus = status;
-    m_fConnectionLoadingProgress = progress < 0.0f ? -1.0f : Clamp(0.0f, progress, 1.0f);
+    if (progress >= 0.0f)
+        m_fConnectionLoadingProgress = Clamp(0.0f, progress, 1.0f);
 }
 
 void CGraphics::UpdateConnectionLoadingProgress(float progress)
@@ -2553,7 +2557,9 @@ void CGraphics::EndConnectionLoading()
 {
     m_bConnectionLoadingActive = false;
     m_fConnectionLoadingProgress = -1.0f;
+    m_fConnectionLoadingSmoothedProgress = 0.05f;
     m_strConnectionLoadingStatus.clear();
+    m_bConnectionLoadingReachedHundred = false;
     SAFE_RELEASE(m_ConnectionLoadingTexture);
 }
 
@@ -2566,8 +2572,15 @@ void CGraphics::DrawConnectionLoadingScreen()
     if ((g_pCore->GetConsole() && g_pCore->GetConsole()->IsVisible()) || g_pCore->IsMenuVisible() || g_pCore->HasNativeMessageBox())
         return;
 
-    // Hard safety timeout: auto-dismiss after 4.5 seconds so player is never trapped
-    if (m_ConnectionLoadingTotalTimer.Get() >= 4500)
+    // If mouse cursor is visible (e.g. login dialog or prompt is open), dismiss immediately
+    if (g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled())
+    {
+        EndConnectionLoading();
+        return;
+    }
+
+    // Absolute safety watchdog: auto-dismiss if trapped for more than 20 seconds
+    if (m_ConnectionLoadingTotalTimer.Get() >= 20000)
     {
         EndConnectionLoading();
         return;
@@ -2596,7 +2609,7 @@ void CGraphics::DrawConnectionLoadingScreen()
         float       sizeU = 1.0f;
         float       sizeV = 1.0f;
 
-        // Aspect-fill without stretching the original San Andreas artwork.
+        // Aspect-fill without stretching the artwork
         if (textureAspect > viewportAspect)
         {
             sizeU = viewportAspect / textureAspect;
@@ -2608,51 +2621,73 @@ void CGraphics::DrawConnectionLoadingScreen()
             v = (1.0f - sizeV) * 0.5f;
         }
 
-        // DrawTexture already compensates its transform for the selected UV
-        // rectangle. Scale against the complete source dimensions here so the
-        // cropped artwork lands exactly on the viewport instead of applying
-        // the crop factor twice and appearing over-zoomed.
         DrawTexture(m_ConnectionLoadingTexture, 0.0f, 0.0f, viewportWidth / textureWidth, viewportHeight / textureHeight, 0.0f, 0.0f, 0.0f, 0xFFFFFFFF, u, v,
                     sizeU, sizeV, true);
     }
 
-    // Match the vanilla frontend treatment: the art remains visible but the
-    // lower UI stays readable on both bright and dark loading illustrations.
-    DrawRectangle(0.0f, 0.0f, viewportWidth, viewportHeight, 0x30000000);
-    DrawRectangle(0.0f, viewportHeight * 0.78f, viewportWidth, viewportHeight * 0.22f, 0x78000000);
+    // Elegant cinematic darkening for high text readability
+    DrawRectangle(0.0f, 0.0f, viewportWidth, viewportHeight, 0x38000000);
+    DrawRectangle(0.0f, viewportHeight * 0.74f, viewportWidth, viewportHeight * 0.26f, 0x88000000);
 
     const float uiScale = Clamp(0.75f, std::min(viewportWidth / 1920.0f, viewportHeight / 1080.0f), 2.0f);
-    const float barWidth = std::min(viewportWidth * 0.42f, 720.0f * uiScale);
-    const float barHeight = std::max(7.0f, 10.0f * uiScale);
+    const float barWidth = std::min(viewportWidth * 0.44f, 740.0f * uiScale);
+    const float barHeight = std::max(8.0f, 11.0f * uiScale);
     const float barX = (viewportWidth - barWidth) * 0.5f;
-    const float barY = viewportHeight - 62.0f * uiScale;
-    const float textScale = 0.68f * uiScale;
+    const float barY = viewportHeight - 64.0f * uiScale;
+    const float textScale = 0.70f * uiScale;
 
-    if (!m_strConnectionLoadingStatus.empty())
+    // Smoothly calculate target progress
+    float targetProgress = 0.05f;
+    if (m_fConnectionLoadingProgress >= 0.0f)
     {
-        DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
-                   m_strConnectionLoadingStatus, textScale, textScale, DT_LEFT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
+        targetProgress = std::max(targetProgress, m_fConnectionLoadingProgress);
+    }
+    // Steadily advance time progress up to 92% to avoid stall appearance
+    const float timeProgress = Clamp(0.05f, static_cast<float>(m_ConnectionLoadingTotalTimer.Get()) / 3200.0f, 0.92f);
+    targetProgress = std::max(targetProgress, timeProgress);
+
+    // Smooth lerp towards target
+    m_fConnectionLoadingSmoothedProgress += (targetProgress - m_fConnectionLoadingSmoothedProgress) * 0.12f;
+    m_fConnectionLoadingSmoothedProgress = Clamp(0.0f, m_fConnectionLoadingSmoothedProgress, 1.0f);
+
+    SString strStatus = m_strConnectionLoadingStatus.empty() ? SString("%s", "Project Genesis // Loading...") : m_strConnectionLoadingStatus;
+    DrawString(static_cast<int>(barX), static_cast<int>(barY - 32.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
+               strStatus, textScale, textScale, DT_LEFT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
+
+    // Outer dark container with glowing emerald border
+    DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xD8000000);
+    DrawRectangle(barX - 1.0f, barY - 1.0f, barWidth + 2.0f, barHeight + 2.0f, 0xFF059669);
+    DrawRectangle(barX, barY, barWidth, barHeight, 0xE003180F);
+
+    // Vibrant Neon Green fill bar
+    const float fillWidth = barWidth * m_fConnectionLoadingSmoothedProgress;
+    if (fillWidth > 0.0f)
+    {
+        DrawRectangle(barX, barY, fillWidth, barHeight, 0xFF00FF7F);
     }
 
-    DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xD8000000);
-    DrawRectangle(barX, barY, barWidth, barHeight, 0xB0062D1E);
-
-    // Guaranteed smooth progress advancement that never stalls or freezes:
-    const float timeProgress = Clamp(0.0f, static_cast<float>(m_ConnectionLoadingTotalTimer.Get()) / 3500.0f, 1.0f);
-    const float displayProgress = (m_fConnectionLoadingProgress >= 0.0f) ? std::max(m_fConnectionLoadingProgress, timeProgress) : timeProgress;
-
-    DrawRectangle(barX, barY, barWidth * displayProgress, barHeight, 0xFF10B981);
-    SString strPercent("%d%%", static_cast<int>(displayProgress * 100.0f));
-    DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
+    // Percentage display
+    int percent = static_cast<int>(std::round(m_fConnectionLoadingSmoothedProgress * 100.0f));
+    percent = Clamp(0, percent, 100);
+    SString strPercent("%d%%", percent);
+    DrawString(static_cast<int>(barX), static_cast<int>(barY - 32.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF00FF7F,
                strPercent, textScale, textScale, DT_RIGHT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
 
     m_ActiveBlendMode = savedBlendMode;
     CheckModes(EDrawMode::NONE, EBlendMode::BLEND);
 
-    // When progress hits 100%, cleanly dismiss after a short moment
-    if (displayProgress >= 1.0f && m_ConnectionLoadingTotalTimer.Get() >= 3600)
+    // When progress reaches 100%, hold briefly (400ms) then cleanly dismiss
+    if (percent >= 100 || m_fConnectionLoadingProgress >= 1.0f)
     {
-        EndConnectionLoading();
+        if (!m_bConnectionLoadingReachedHundred)
+        {
+            m_bConnectionLoadingReachedHundred = true;
+            m_ConnectionLoadingCompleteTimer.Reset();
+        }
+        else if (m_ConnectionLoadingCompleteTimer.Get() >= 400)
+        {
+            EndConnectionLoading();
+        }
     }
 }
 

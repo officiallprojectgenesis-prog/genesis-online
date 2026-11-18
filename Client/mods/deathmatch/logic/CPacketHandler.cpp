@@ -4482,7 +4482,11 @@ retry:
         delete pEntityStuff;
     }
     newEntitiesStuff.clear();
-    g_pCore->UpdateDummyProgress(0);
+    g_pCore->UpdateDummyProgress(100, "%");
+    if (g_pClientGame)
+    {
+        g_pClientGame->UpdateConnectionLoading(_("Entering Project Genesis"), 1.0f);
+    }
 }
 
 void CPacketHandler::Packet_EntityRemove(NetBitStreamInterface& bitStream)
