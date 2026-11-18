@@ -639,6 +639,9 @@ bool CConnectManager::StaticProcessPacket(unsigned char ucPacketID, NetBitStream
             // Process packet data
             CCore::GetSingleton().GetNetwork()->SetServerBitStreamVersion(usServerBitStreamVersion);
 
+            // Project Genesis: ignore third-party Neon/Discord authorization
+            neonAuthMode = 0;
+
             CNeonIdentityManager* identity = CCore::GetSingleton().GetNeonIdentityManager();
             if (neonAuthMode == 2 && (!identity || !identity->IsAuthenticated()))
             {

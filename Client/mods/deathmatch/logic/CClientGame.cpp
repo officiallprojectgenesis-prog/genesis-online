@@ -3625,6 +3625,9 @@ void CClientGame::Event_OnIngameAndConnected()
 
     // Notify the server telling we're ingame
     m_pNetAPI->RPC(PLAYER_INGAME_NOTICE);
+
+    // Dismiss loading overlay as we are now fully ingame and connected
+    EndConnectionLoading();
 }
 
 void CClientGame::BeginConnectionLoading(const char* status)
@@ -3659,9 +3662,9 @@ void CClientGame::PulseConnectionLoading()
     if (!m_bConnectionLoadingActive)
         return;
 
-    // Global safety watchdog: if connection loading has been active for more than 20 seconds,
+    // Global safety watchdog: if connection loading has been active for more than 5 seconds,
     // never leave the player trapped behind a blind opaque overlay.
-    if (m_ConnectionLoadingActivityTimer.Get() >= 20000)
+    if (m_ConnectionLoadingActivityTimer.Get() >= 5000)
     {
         EndConnectionLoading();
         return;

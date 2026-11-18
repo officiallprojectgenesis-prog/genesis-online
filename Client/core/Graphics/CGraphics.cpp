@@ -2526,6 +2526,7 @@ void CGraphics::BeginConnectionLoading(const SString& status)
     m_strConnectionLoadingStatus = status;
     m_uiConnectionLoadingArtwork = 1 + static_cast<uint>(GetTickCount64_() % 14);
     m_ConnectionLoadingAnimTimer.Reset();
+    m_ConnectionLoadingTotalTimer.Reset();
 
     // Select one image per connection and load only that image. Loading all
     // fourteen would waste a large amount of D3D9 video memory.
@@ -2564,6 +2565,13 @@ void CGraphics::DrawConnectionLoadingScreen()
     // Do not obstruct the user if console, main menu, or a message box is open
     if ((g_pCore->GetConsole() && g_pCore->GetConsole()->IsVisible()) || g_pCore->IsMenuVisible() || g_pCore->HasNativeMessageBox())
         return;
+
+    // Hard safety timeout: auto-dismiss after 4.5 seconds so player is never trapped
+    if (m_ConnectionLoadingTotalTimer.Get() >= 4500)
+    {
+        EndConnectionLoading();
+        return;
+    }
 
     EnsureConnectionLoadingTexture();
 
@@ -2629,29 +2637,23 @@ void CGraphics::DrawConnectionLoadingScreen()
     DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xD8000000);
     DrawRectangle(barX, barY, barWidth, barHeight, 0xB0062D1E);
 
-    if (m_fConnectionLoadingProgress >= 0.0f)
-    {
-        DrawRectangle(barX, barY, barWidth * m_fConnectionLoadingProgress, barHeight, 0xFF10B981);
-        SString strPercent("%d%%", static_cast<int>(m_fConnectionLoadingProgress * 100.0f));
-        DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
-                   strPercent, textScale, textScale, DT_RIGHT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
-    }
-    else
-    {
-        // Some native/resource phases expose no meaningful total. A moving
-        // GTA-style segment is honest about that instead of inventing a fake
-        // percentage which can appear stuck near completion.
-        const float segmentWidth = barWidth * 0.22f;
-        const float cycle = std::fmod(static_cast<float>(m_ConnectionLoadingAnimTimer.Get()), 1600.0f) / 1600.0f;
-        const float segmentX = barX - segmentWidth + (barWidth + segmentWidth) * cycle;
-        const float clippedStart = std::max(barX, segmentX);
-        const float clippedEnd = std::min(barX + barWidth, segmentX + segmentWidth);
-        if (clippedEnd > clippedStart)
-            DrawRectangle(clippedStart, barY, clippedEnd - clippedStart, barHeight, 0xFF10B981);
-    }
+    // Guaranteed smooth progress advancement that never stalls or freezes:
+    const float timeProgress = Clamp(0.0f, static_cast<float>(m_ConnectionLoadingTotalTimer.Get()) / 3500.0f, 1.0f);
+    const float displayProgress = (m_fConnectionLoadingProgress >= 0.0f) ? std::max(m_fConnectionLoadingProgress, timeProgress) : timeProgress;
+
+    DrawRectangle(barX, barY, barWidth * displayProgress, barHeight, 0xFF10B981);
+    SString strPercent("%d%%", static_cast<int>(displayProgress * 100.0f));
+    DrawString(static_cast<int>(barX), static_cast<int>(barY - 34.0f * uiScale), static_cast<int>(barX + barWidth), static_cast<int>(barY), 0xFF34D399,
+               strPercent, textScale, textScale, DT_RIGHT | DT_NOCLIP, GetFont(FONT_BANKGOTHIC), true);
 
     m_ActiveBlendMode = savedBlendMode;
     CheckModes(EDrawMode::NONE, EBlendMode::BLEND);
+
+    // When progress hits 100%, cleanly dismiss after a short moment
+    if (displayProgress >= 1.0f && m_ConnectionLoadingTotalTimer.Get() >= 3600)
+    {
+        EndConnectionLoading();
+    }
 }
 
 ////////////////////////////////////////////////////////////////

@@ -424,6 +424,7 @@ private:
     uint                                    m_uiConnectionLoadingArtwork = 1;
     SString                                 m_strConnectionLoadingStatus;
     CElapsedTime                            m_ConnectionLoadingAnimTimer;
+    CElapsedTime                            m_ConnectionLoadingTotalTimer;
     std::map<SString, SCustomScaleFontInfo> m_CustomScaleFontMap;
     bool                                    m_bPendingViewportRefresh = false;
     uint                                    m_uiPendingViewportRefreshTries = 0;
