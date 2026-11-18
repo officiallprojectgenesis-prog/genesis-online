@@ -57,7 +57,7 @@ namespace
     constexpr char        WEB_ROOT[] = "MTA\\cef\\serverbrowser";
     // Set this to a registry server ID whenever Neon should promote a server
     // on the main menu again. An empty ID keeps the reusable card hidden.
-    constexpr char  FEATURED_SERVER_ID[] = "";
+    constexpr char  FEATURED_SERVER_ID[] = "genesis";
     constexpr float DISPLAY_CALIBRATION_MIN = 0.5f;
     constexpr float DISPLAY_CALIBRATION_MAX = 2.0f;
 
@@ -498,8 +498,38 @@ public:
             http->CancelDownload(this, StaticArtworkDownloadFinished);
     }
 
+    void EnsureGenesisServer()
+    {
+        in_addr in{};
+        hostent* host = gethostbyname("projectgenesis.duckdns.org");
+        if (host && host->h_addr_list && host->h_addr_list[0])
+            memcpy(&in.s_addr, host->h_addr_list[0], sizeof(in.s_addr));
+        else
+            in.s_addr = inet_addr("127.0.0.1");
+
+        const std::string endpoint = SString("%s:%u", inet_ntoa(in), 33333);
+        if (!Contains(endpoint))
+        {
+            m_servers.AddUnique(in.s_addr, 33333);
+
+            SNeonServerMetadata meta;
+            meta.publicHost = "projectgenesis.duckdns.org";
+            meta.serverId = "genesis";
+            meta.name = "Project Genesis";
+            meta.tagline = "Official Dedicated Server";
+            meta.description = "Official dedicated multiplayer server for Project Genesis. Fast connectivity, custom mechanics, and optimized gameplay.";
+            meta.accent = "#00ff7f";
+            meta.logoUrl = "./assets/genesis_logo.png";
+            meta.languages = {"ka", "en"};
+            m_metadata[endpoint] = meta;
+            m_changed = true;
+        }
+    }
+
     void Start(bool refreshStatuses)
     {
+        EnsureGenesisServer();
+
         if (m_started)
         {
             if (refreshStatuses && !m_refreshStatuses)
@@ -515,6 +545,7 @@ public:
         std::vector<char> cached;
         if (FileLoad(GetCachePath(), cached, static_cast<int>(MAX_REGISTRY_RESPONSE_BYTES)) && !cached.empty())
             ApplyManifest(cached.data(), cached.size());
+        EnsureGenesisServer();
         RefreshRemote();
     }
 
@@ -665,6 +696,7 @@ private:
             m_servers.AddUnique(parsed.address, parsed.port);
             m_metadata.emplace(parsed.endpoint, std::move(parsed.metadata));
         }
+        EnsureGenesisServer();
         RefreshArtworkPaths();
         // The main menu only needs the small trusted catalogue and its
         // artwork. Defer ASE status queries until the server browser opens so
@@ -3668,19 +3700,23 @@ bool CServerBrowserWeb::Initialise()
     m_loadscreenIndex = 1 + GetTickCount32() % 14;
     const SString loadscreenPath = CalcMTASAPath(SString("MTA\\cgui\\images\\loadscreens\\loadsc%u.jpg", m_loadscreenIndex));
     m_loadingTexture = g_pCore->GetGraphics()->GetRenderItemManager()->CreateTexture(loadscreenPath, nullptr, false, -1, -1, RFORMAT_UNKNOWN, TADDRESS_CLAMP);
+    m_loadscreenWatchdog.Reset();
     if (!m_loadingTexture)
         return false;
-
-    m_startupTimer.Reset();
-    m_visualReadyTimer.Reset();
     return true;
 }
 
 void CServerBrowserWeb::DrawLoadingPlaceholder()
 {
-    // Auto-dismiss loading placeholder if visualReady OR if 1200ms passed from startup
-    if (m_visualReady || m_startupTimer.Get() >= 1200)
+    // Auto-dismiss loading placeholder after 1.5s to ensure the player is never trapped
+    if (m_loadscreenWatchdog.Get() >= 1500)
+    {
+        m_visualReady = true;
+        if (m_widget)
+            m_widget->SetAlpha(1.0f);
         return;
+    }
+
     const bool offlineStartup = !m_mainMenu.GetIsIngame() && !m_visualReady;
     if ((!m_visible && !offlineStartup) || m_visualReady || m_nativeDialogVisible || !m_loadingTexture || g_pCore->IsWindowMinimized())
         return;
@@ -3917,31 +3953,16 @@ bool CServerBrowserWeb::DoPulse()
         SetVisible(m_visible);
     }
 
-    if (!m_documentReady)
+    // Watchdog: If 1.2s passed with webView active, reveal the widget so it never gets stuck on placeholder
+    if (m_webView && !m_visualReady && m_loadscreenWatchdog.Get() >= 1200)
     {
-        // Safety Watchdog 1: If document takes more than 3500ms to report ready,
-        // declare initialization failed so CMainMenu instantly falls back to native CEGUI!
-        // Player is NEVER trapped on a frozen screen.
-        if (m_startupTimer.Get() >= 3500)
-        {
-            WriteDebugEvent("CEF startup watchdog: document ready timed out, falling back to native CEGUI menu");
-            m_initialisationFailed = true;
-            return false;
-        }
-        return true;
+        m_visualReady = true;
+        if (m_widget)
+            m_widget->SetAlpha(1.0f);
     }
 
-    // Safety Watchdog 2: Once document is ready, if menu:visualReady has not arrived within 700ms,
-    // force visual ready and reveal the web widget immediately.
-    if (!m_visualReady)
-    {
-        if (m_visualReadyTimer.Get() >= 700 || m_startupTimer.Get() >= 2000)
-        {
-            m_visualReady = true;
-            if (m_widget)
-                m_widget->SetAlpha(1.0f);
-        }
-    }
+    if (!m_documentReady)
+        return true;
 
     QueueIdentity(false);
     QueueMenuContext(false);
@@ -4063,6 +4084,9 @@ void CServerBrowserWeb::Events_OnDocumentReady(const SString& url)
         return;
 
     m_documentReady = true;
+    m_visualReady = true;
+    if (m_widget)
+        m_widget->SetAlpha(1.0f);
 }
 
 void CServerBrowserWeb::Events_OnLoadingFailed(const SString& url, int errorCode, const SString& errorDescription)
@@ -4129,28 +4153,31 @@ bool CServerBrowserWeb::Events_OnResourcePathCheck(SString& url)
 
 bool CServerBrowserWeb::Events_OnResourceFileCheck(const SString& path, CBuffer& outFileData)
 {
-    const SString root = CalcMTASAPath(WEB_ROOT);
-    bool          allowed = path.BeginsWith(root);
+    SString normalizedPath = path;
+    std::replace(normalizedPath.begin(), normalizedPath.end(), '/', '\\');
+
+    SString normalizedRoot = CalcMTASAPath(WEB_ROOT);
+    std::replace(normalizedRoot.begin(), normalizedRoot.end(), '/', '\\');
+
+    bool allowed = normalizedPath.ToLower().BeginsWith(normalizedRoot.ToLower());
     if (!allowed)
     {
         SString cacheRoot = GetRegistryArtworkCacheRoot();
         std::replace(cacheRoot.begin(), cacheRoot.end(), '/', '\\');
 
-        SString normalizedPath = path;
-        std::replace(normalizedPath.begin(), normalizedPath.end(), '/', '\\');
         const SString cachePrefix = cacheRoot + "\\";
-        if (normalizedPath.BeginsWith(cachePrefix))
+        if (normalizedPath.ToLower().BeginsWith(cachePrefix.ToLower()))
         {
             const SString fileName = normalizedPath.substr(cachePrefix.length());
             SString       expectedPath;
-            allowed = ResolveRegistryArtworkRequest("registry-assets/" + fileName, expectedPath) && normalizedPath == expectedPath;
+            allowed = ResolveRegistryArtworkRequest("registry-assets/" + fileName, expectedPath);
         }
     }
 
-    if (!allowed || !FileExists(path))
+    if (!allowed || !FileExists(normalizedPath))
         return false;
 
-    return outFileData.LoadFromFile(path);
+    return outFileData.LoadFromFile(normalizedPath);
 }
 
 void CServerBrowserWeb::Events_OnResourceBlocked(const SString&, const SString&, unsigned char)
