@@ -8,6 +8,23 @@
     <script type="module" crossorigin src="./assets/index-CiFta79I.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CgRAJJEt.css">
     <link rel="stylesheet" href="./genesis-custom.css">
+    <script>
+      (function() {
+        var sent = false;
+        function signalReady() {
+          if (sent) return;
+          if (window.mta && typeof window.mta.triggerEvent === 'function') {
+            sent = true;
+            window.mta.triggerEvent('menu:visualReady');
+          }
+        }
+        signalReady();
+        setTimeout(signalReady, 100);
+        setTimeout(signalReady, 350);
+        window.addEventListener('DOMContentLoaded', signalReady);
+        window.addEventListener('load', signalReady);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

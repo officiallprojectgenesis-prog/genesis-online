@@ -1,19 +1,34 @@
-/* Project Genesis - Exclusive Custom Theme */
+/* ====================================================================
+ * PROJECT GENESIS - ULTIMATE CYBER-EMERALD THEME (CEF / REACT UI)
+ * ==================================================================== */
 
 :root {
-  --blue: #10b981 !important;
-  --blue-muted: #059669 !important;
-  --sa-blue: #10b981 !important;
-  --sa-blue-muted: #047857 !important;
-  --green: #22c55e !important;
+  --blue: #00ff7f !important;
+  --blue-muted: #10b981 !important;
+  --sa-blue: #00ff7f !important;
+  --sa-blue-muted: #059669 !important;
+  --green: #10b981 !important;
   --cream: #d1fae5 !important;
   --sa-cream: #a7f3d0 !important;
   --line-strong: #10b981 !important;
-  --surface: rgba(4, 15, 10, 0.90) !important;
-  --surface-strong: rgba(2, 10, 6, 0.97) !important;
+  --surface: rgba(4, 18, 12, 0.88) !important;
+  --surface-strong: rgba(2, 10, 6, 0.98) !important;
+  --font-display: 'Segoe UI', 'Bank Gothic', Impact, sans-serif !important;
 }
 
-/* Hide Dryxio Featured Server Card (on the right) */
+/* ====================================================================
+ * 1. Global Reset & Performance
+ * ==================================================================== */
+html, body {
+  background: #020704 !important;
+  overflow: hidden !important;
+  user-select: none !important;
+}
+
+/* ====================================================================
+ * 2. Unwanted Element Removal (Clean Dedicated Server Mode)
+ * ==================================================================== */
+/* Hide Featured Server Card */
 .main-menu__featured {
   display: none !important;
 }
@@ -23,103 +38,269 @@
   display: none !important;
 }
 
-/* Hide Language / Translate Button */
+/* Hide Language / Locale Switcher */
 .language-selector,
 .main-menu__locale,
 .locale-selector,
-div[class*="language-selector"] {
+div[class*="language-selector"],
+div[class*="locale"] {
   display: none !important;
 }
 
-/* Hide What's New Update Prompt */
-.main-menu__update-overlay {
+/* Hide Updates / What's New Overlays */
+.main-menu__update-overlay,
+.updates-overlay,
+div[class*="update-overlay"] {
   display: none !important;
 }
 
-/* Main Menu Brand Header - Enhanced Project Genesis Branding */
+/* ====================================================================
+ * 3. Atmospheric Dark Cyber-Emerald Menu Wash & Scene
+ * ==================================================================== */
+.main-menu {
+  background: #020704 !important;
+}
+
+.main-menu__wash {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(0, 255, 127, 0.12) 0%, transparent 48%),
+    linear-gradient(90deg, #010603 0%, rgba(2, 12, 7, 0.94) 34%, rgba(3, 18, 10, 0.82) 48%, rgba(3, 18, 10, 0.22) 78%),
+    linear-gradient(0deg, rgba(1, 8, 4, 0.96) 0%, transparent 42%, rgba(2, 14, 8, 0.35) 100%) !important;
+  pointer-events: none !important;
+}
+
+.main-menu__scene {
+  filter: saturate(0.85) contrast(1.15) brightness(0.65) !important;
+}
+
+/* ====================================================================
+ * 4. Project Genesis Branding Header
+ * ==================================================================== */
 .main-menu__brand {
-  margin-bottom: clamp(24px, 4.5vh, 50px) !important;
+  position: relative !important;
+  margin-bottom: clamp(28px, 5vh, 52px) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
-  gap: 12px !important;
+  gap: 8px !important;
+  transform: none !important;
 }
 
+/* 3D Green 'G' Monogram Logo */
 .main-menu__brand::before {
   content: '';
   display: block;
-  width: clamp(75px, 8vw, 110px);
-  height: clamp(75px, 8vw, 110px);
+  width: clamp(80px, 8.5vw, 115px);
+  height: clamp(80px, 8.5vw, 115px);
   background: url('./assets/genesis_logo.png') no-repeat left center / contain;
-  filter: drop-shadow(0 0 20px rgba(16, 185, 129, 0.75));
-  margin-bottom: 4px;
+  filter: drop-shadow(0 0 22px rgba(0, 255, 127, 0.85)) drop-shadow(0 0 45px rgba(16, 185, 129, 0.45));
+  margin-bottom: 6px;
+  animation: genesis-logo-glow 3s ease-in-out infinite alternate;
 }
 
+@keyframes genesis-logo-glow {
+  0% {
+    filter: drop-shadow(0 0 18px rgba(0, 255, 127, 0.7)) drop-shadow(0 0 35px rgba(16, 185, 129, 0.35));
+    transform: scale(1);
+  }
+  100% {
+    filter: drop-shadow(0 0 28px rgba(0, 255, 127, 0.95)) drop-shadow(0 0 55px rgba(16, 185, 129, 0.6));
+    transform: scale(1.02);
+  }
+}
+
+/* Brand Title: PROJECT GENESIS */
 .main-menu__brand h1 {
   font-family: var(--font-display) !important;
-  font-size: clamp(44px, 5.5vw, 76px) !important;
-  letter-spacing: 0.04em !important;
+  font-size: clamp(38px, 4.6vw, 68px) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 25px rgba(16, 185, 129, 0.4), 0 10px 30px rgba(0, 0, 0, 0.95) !important;
-  margin: 0 !important;
   line-height: 0.95 !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  white-space: nowrap !important;
 }
 
 .main-menu__brand h1 span {
-  color: #f3f4f6 !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.9) !important;
 }
 
 .main-menu__brand h1 strong {
-  color: #10b981 !important;
-  margin-left: 0.25em !important;
-  text-shadow: 0 0 20px rgba(16, 185, 129, 0.8) !important;
+  color: #00ff7f !important;
+  margin-left: 0.28em !important;
+  text-shadow: 0 0 24px rgba(0, 255, 127, 0.85), 0 0 45px rgba(16, 185, 129, 0.5) !important;
 }
 
-/* Main Menu Navigation Items */
+/* Dedicated Sub-Badge */
+.main-menu__brand::after {
+  content: 'ONLINE // DEDICATED MULTIPLAYER';
+  display: inline-block;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: clamp(10px, 1.0vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #34d399;
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+  padding: 3px 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(0, 255, 127, 0.3);
+  border-radius: 4px;
+  backdrop-filter: blur(6px);
+  margin-top: 4px;
+}
+
+/* ====================================================================
+ * 5. Menu Navigation Buttons (High-Tech Gaming Cards)
+ * ==================================================================== */
+.main-menu__nav {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: clamp(10px, 1.2vh, 16px) !important;
+  width: 100% !important;
+  max-width: 440px !important;
+}
+
 .main-menu__item {
-  font-size: clamp(20px, 2.3vw, 30px) !important;
-  letter-spacing: 0.05em !important;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s ease, text-shadow 0.18s ease !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  padding: clamp(12px, 1.6vh, 18px) clamp(18px, 1.8vw, 26px) !important;
+  background: rgba(4, 16, 10, 0.72) !important;
+  border: 1px solid rgba(16, 185, 129, 0.22) !important;
+  border-left: 4px solid rgba(16, 185, 129, 0.55) !important;
+  border-radius: 6px !important;
+  backdrop-filter: blur(12px) !important;
+  font-size: clamp(18px, 2.0vw, 25px) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: #e5e7eb !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  overflow: hidden !important;
+}
+
+.main-menu__item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 255, 127, 0.18), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
 }
 
 .main-menu__item:hover,
 .main-menu__item--selected {
-  color: #34d399 !important;
-  text-shadow: 0 0 16px rgba(16, 185, 129, 0.7) !important;
-  transform: translateX(10px) !important;
+  transform: translateX(12px) scale(1.02) !important;
+  color: #00ff7f !important;
+  border-color: rgba(0, 255, 127, 0.6) !important;
+  border-left: 4px solid #00ff7f !important;
+  background: rgba(6, 26, 16, 0.9) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 255, 127, 0.25) !important;
+  text-shadow: 0 0 14px rgba(0, 255, 127, 0.85) !important;
+}
+
+.main-menu__item:hover::before,
+.main-menu__item--selected::before {
+  opacity: 1;
+}
+
+/* Primary Hero Button: Play Genesis / Quick Connect */
+.main-menu__item:first-of-type {
+  border-left: 4px solid #00ff7f !important;
+  background: linear-gradient(90deg, rgba(0, 255, 127, 0.16) 0%, rgba(4, 16, 10, 0.82) 100%) !important;
+}
+
+.main-menu__item:first-of-type:hover,
+.main-menu__item:first-of-type.main-menu__item--selected {
+  background: linear-gradient(90deg, rgba(0, 255, 127, 0.32) 0%, rgba(6, 26, 16, 0.95) 100%) !important;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.9), 0 0 28px rgba(0, 255, 127, 0.4) !important;
 }
 
 .main-menu__marker {
-  color: #10b981 !important;
-  text-shadow: 0 0 10px rgba(16, 185, 129, 0.9) !important;
+  display: none !important;
 }
 
 .main-menu__caption {
-  color: #6ee7b7 !important;
-  font-size: clamp(13px, 1.3vw, 16px) !important;
+  font-family: 'Segoe UI', sans-serif !important;
+  font-size: clamp(11px, 1.1vw, 13px) !important;
+  font-weight: 500 !important;
+  color: #a7f3d0 !important;
+  text-transform: none !important;
+  letter-spacing: 0.02em !important;
+  margin-top: 4px !important;
+  opacity: 0.85 !important;
 }
 
-/* Dark Cyber-Emerald Menu Wash Overlay */
-.main-menu__wash {
-  background:
-    linear-gradient(90deg, #010804 0%, #021208 32%, rgba(2, 20, 10, 0.88) 45%, rgba(2, 20, 10, 0.18) 75%),
-    linear-gradient(0deg, rgba(1, 10, 5, 0.92), transparent 35%, rgba(2, 20, 10, 0.15)) !important;
+/* ====================================================================
+ * 6. Bottom Neon Accent Bar & Server Watermark
+ * ==================================================================== */
+.main-menu::before {
+  content: '';
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #00ff7f 30%, #10b981 70%, transparent 100%);
+  box-shadow: 0 0 14px rgba(0, 255, 127, 0.9);
+  pointer-events: none;
 }
 
-/* Settings Theme Adjustments */
+/* ====================================================================
+ * 7. Settings Modal Styling
+ * ==================================================================== */
+.settings,
+.settings__dialog {
+  background: rgba(3, 12, 8, 0.96) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 35px rgba(0, 255, 127, 0.15) !important;
+  border-radius: 8px !important;
+}
+
 .settings__nav button[data-active="true"] {
-  border-left-color: #10b981 !important;
-  color: #34d399 !important;
+  border-left-color: #00ff7f !important;
+  color: #00ff7f !important;
+  background: rgba(0, 255, 127, 0.12) !important;
+  text-shadow: 0 0 12px rgba(0, 255, 127, 0.7) !important;
 }
 
 .settings__button--primary {
-  background: #10b981 !important;
-  color: #022c22 !important;
-  font-weight: 700 !important;
+  background: #00ff7f !important;
+  color: #022010 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  border-radius: 5px !important;
+  transition: all 0.15s ease !important;
 }
 
 .settings__button--primary:hover {
   background: #34d399 !important;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.6) !important;
+  box-shadow: 0 0 20px rgba(0, 255, 127, 0.75) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* ====================================================================
+ * 8. Connection Modal (Quick Connect Progress)
+ * ==================================================================== */
+.connect-modal,
+.connection-modal,
+div[class*="connect-dialog"] {
+  background: rgba(2, 10, 6, 0.97) !important;
+  border: 1px solid rgba(0, 255, 127, 0.4) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95), 0 0 30px rgba(0, 255, 127, 0.25) !important;
+}
+
+.connect-modal__progress-bar,
+div[class*="progress-bar"] {
+  background: #00ff7f !important;
+  box-shadow: 0 0 14px rgba(0, 255, 127, 0.85) !important;
 }

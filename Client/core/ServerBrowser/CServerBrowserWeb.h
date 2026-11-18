@@ -124,6 +124,8 @@ private:
     CWebViewInterface*                   m_webView{};
     unsigned int                         m_loadscreenIndex{1};
     unsigned int                         m_initialisationDelayPulses{2};
+    CElapsedTime                         m_startupTimer;
+    CElapsedTime                         m_visualReadyTimer;
     bool                                 m_documentReady{};
     bool                                 m_menuReady{};
     bool                                 m_visualReady{};

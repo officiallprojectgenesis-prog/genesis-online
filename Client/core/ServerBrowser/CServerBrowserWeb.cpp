@@ -3662,16 +3662,25 @@ bool CServerBrowserWeb::CaptureSettingsInputMessage(UINT message, WPARAM wParam,
 
 bool CServerBrowserWeb::Initialise()
 {
-    // Project Genesis: dedicated client uses native CEGUI. Disabled to prevent CEF freezes.
-    return false;
+    if (!FileExists(CalcMTASAPath(PathJoin(WEB_ROOT, "index.html"))))
+        return false;
+
+    m_loadscreenIndex = 1 + GetTickCount32() % 14;
+    const SString loadscreenPath = CalcMTASAPath(SString("MTA\\cgui\\images\\loadscreens\\loadsc%u.jpg", m_loadscreenIndex));
+    m_loadingTexture = g_pCore->GetGraphics()->GetRenderItemManager()->CreateTexture(loadscreenPath, nullptr, false, -1, -1, RFORMAT_UNKNOWN, TADDRESS_CLAMP);
+    if (!m_loadingTexture)
+        return false;
+
+    m_startupTimer.Reset();
+    m_visualReadyTimer.Reset();
+    return true;
 }
 
 void CServerBrowserWeb::DrawLoadingPlaceholder()
 {
-    // During the initial offline launch CEF is intentionally warmed before
-    // the menu becomes visible. Draw the native shell in that short window as
-    // well, otherwise CefInitialize blocks presentation on a black GTA frame
-    // even though the placeholder texture was already prepared.
+    // Auto-dismiss loading placeholder if visualReady OR if 1200ms passed from startup
+    if (m_visualReady || m_startupTimer.Get() >= 1200)
+        return;
     const bool offlineStartup = !m_mainMenu.GetIsIngame() && !m_visualReady;
     if ((!m_visible && !offlineStartup) || m_visualReady || m_nativeDialogVisible || !m_loadingTexture || g_pCore->IsWindowMinimized())
         return;
@@ -3909,7 +3918,30 @@ bool CServerBrowserWeb::DoPulse()
     }
 
     if (!m_documentReady)
+    {
+        // Safety Watchdog 1: If document takes more than 3500ms to report ready,
+        // declare initialization failed so CMainMenu instantly falls back to native CEGUI!
+        // Player is NEVER trapped on a frozen screen.
+        if (m_startupTimer.Get() >= 3500)
+        {
+            WriteDebugEvent("CEF startup watchdog: document ready timed out, falling back to native CEGUI menu");
+            m_initialisationFailed = true;
+            return false;
+        }
         return true;
+    }
+
+    // Safety Watchdog 2: Once document is ready, if menu:visualReady has not arrived within 700ms,
+    // force visual ready and reveal the web widget immediately.
+    if (!m_visualReady)
+    {
+        if (m_visualReadyTimer.Get() >= 700 || m_startupTimer.Get() >= 2000)
+        {
+            m_visualReady = true;
+            if (m_widget)
+                m_widget->SetAlpha(1.0f);
+        }
+    }
 
     QueueIdentity(false);
     QueueMenuContext(false);
