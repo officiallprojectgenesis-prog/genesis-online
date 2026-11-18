@@ -510,7 +510,7 @@ public:
         const std::string endpoint = SString("%s:%u", inet_ntoa(in), 33333);
         if (!Contains(endpoint))
         {
-            m_servers.AddUnique(in.s_addr, 33333);
+            m_servers.AddUnique(in, 33333);
 
             SNeonServerMetadata meta;
             meta.publicHost = "projectgenesis.duckdns.org";
