@@ -3662,36 +3662,39 @@ void CClientGame::PulseConnectionLoading()
     if (!m_bConnectionLoadingActive)
         return;
 
-    // If the GUI cursor is enabled (e.g. login dialog, registration window, character select), dismiss immediately
-    if (g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled())
+    // Global safety watchdog: if connection loading has been active for more than 5 seconds,
+    // never leave the player trapped behind a blind opaque overlay.
+    if (m_ConnectionLoadingActivityTimer.Get() >= 5000)
     {
         EndConnectionLoading();
         return;
     }
 
-    // If initial files are transferring
-    if (m_pResourceFileDownloadManager && m_pResourceFileDownloadManager->IsTransferringInitialFiles())
+    if (m_bGameLoaded && m_Status == STATUS_JOINED)
     {
-        // If download activity has been stalled without any progress for > 15 seconds, dismiss
-        if (m_ConnectionLoadingActivityTimer.Get() >= 15000)
+        // If the server has displayed a cursor (e.g. login, character select, or dialog GUI), dismiss immediately
+        if (g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled())
+        {
+            EndConnectionLoading();
+            return;
+        }
+
+        // If initial files are transferring
+        if (m_pResourceFileDownloadManager && m_pResourceFileDownloadManager->IsTransferringInitialFiles())
+        {
+            // If download activity has been stalled without progress for > 10 seconds, dismiss
+            if (m_ConnectionLoadingActivityTimer.Get() >= 10000)
+            {
+                EndConnectionLoading();
+            }
+            return;
+        }
+
+        // Once initial files are done, dismiss after 1 second
+        if (m_ConnectionLoadingActivityTimer.Get() >= 1000)
         {
             EndConnectionLoading();
         }
-        return;
-    }
-
-    // If initial files are done or not transferring, dismiss as soon as initialization activity quiets down (> 1000ms)
-    if (m_ConnectionLoadingActivityTimer.Get() >= 1000)
-    {
-        EndConnectionLoading();
-        return;
-    }
-
-    // Global safety watchdog: if connection loading has been active for more than 4 seconds without new events
-    if (m_ConnectionLoadingActivityTimer.Get() >= 4000)
-    {
-        EndConnectionLoading();
-        return;
     }
 }
 

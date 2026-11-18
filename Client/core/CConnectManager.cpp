@@ -391,7 +391,7 @@ bool CConnectManager::CancelWebConnection()
 
 bool CConnectManager::UsesWebConnectionUi() const
 {
-    return m_bUseWebConnectionUi || CServerBrowserWeb::OwnsConnectionUi();
+    return false;
 }
 
 void CConnectManager::DoPulse()

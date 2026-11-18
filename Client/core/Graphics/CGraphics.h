@@ -421,13 +421,10 @@ private:
     uint                                    m_uiProgressAnimFrame;
     bool                                    m_bConnectionLoadingActive = false;
     float                                   m_fConnectionLoadingProgress = -1.0f;
-    float                                   m_fConnectionLoadingSmoothedProgress = 0.05f;
     uint                                    m_uiConnectionLoadingArtwork = 1;
     SString                                 m_strConnectionLoadingStatus;
     CElapsedTime                            m_ConnectionLoadingAnimTimer;
     CElapsedTime                            m_ConnectionLoadingTotalTimer;
-    CElapsedTime                            m_ConnectionLoadingCompleteTimer;
-    bool                                    m_bConnectionLoadingReachedHundred = false;
     std::map<SString, SCustomScaleFontInfo> m_CustomScaleFontMap;
     bool                                    m_bPendingViewportRefresh = false;
     uint                                    m_uiPendingViewportRefreshTries = 0;

@@ -335,15 +335,9 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_ServerBrowser.LoadServerList(pConfig->FindSubNode(CONFIG_NODE_SERVER_REC), CONFIG_RECENT_LIST_TAG, m_ServerBrowser.GetRecentList());
     m_ServerBrowser.LoadServerList(pConfig->FindSubNode(CONFIG_NODE_SERVER_HISTORY), CONFIG_HISTORY_LIST_TAG, m_ServerBrowser.GetHistoryList());
 
-    // The web shell owns both the main menu and the server-browser route. If
-    // CEF cannot start or its bundle is absent, the established CEGUI menu
-    // remains intact as a recovery path.
-    m_pServerBrowserWeb = new CServerBrowserWeb(*this, m_ServerBrowser);
-    if (!m_pServerBrowserWeb->Initialise())
-    {
-        delete m_pServerBrowserWeb;
-        m_pServerBrowserWeb = nullptr;
-    }
+    // Project Genesis: dedicated client uses the native CEGUI interface exclusively.
+    // The web browser shell is intentionally disabled to avoid startup freezes and ensure instant loading.
+    m_pServerBrowserWeb = nullptr;
 
     // Remove unused node
     if (CXMLNode* pOldNode = pConfig->FindSubNode(CONFIG_NODE_SERVER_INT))

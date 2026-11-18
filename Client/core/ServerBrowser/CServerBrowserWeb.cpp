@@ -3662,19 +3662,8 @@ bool CServerBrowserWeb::CaptureSettingsInputMessage(UINT message, WPARAM wParam,
 
 bool CServerBrowserWeb::Initialise()
 {
-    // Prepare a native first frame before starting CEF. CefInitialize is
-    // synchronous and can take several seconds on a cold start; deferring it
-    // by two pulses lets this artwork reach the screen before that work blocks
-    // the render thread.
-    if (!FileExists(CalcMTASAPath(PathJoin(WEB_ROOT, "index.html"))))
-        return false;
-
-    m_loadscreenIndex = 1 + GetTickCount32() % 14;
-    const SString loadscreenPath = CalcMTASAPath(SString("MTA\\cgui\\images\\loadscreens\\loadsc%u.jpg", m_loadscreenIndex));
-    m_loadingTexture = g_pCore->GetGraphics()->GetRenderItemManager()->CreateTexture(loadscreenPath, nullptr, false, -1, -1, RFORMAT_UNKNOWN, TADDRESS_CLAMP);
-    if (!m_loadingTexture)
-        return false;
-    return true;
+    // Project Genesis: dedicated client uses native CEGUI. Disabled to prevent CEF freezes.
+    return false;
 }
 
 void CServerBrowserWeb::DrawLoadingPlaceholder()
