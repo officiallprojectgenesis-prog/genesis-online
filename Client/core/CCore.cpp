@@ -2838,6 +2838,18 @@ void CCore::DoPostFramePulse()
         {
             m_isNetworkReady = true;
 
+            // Project Genesis: Allow third-party launcher to pass nickname via -n <nick> or --nick <nick>
+            if (const char* szNickOpt = GetCommandLineOption("n"))
+            {
+                if (IsValidNick(szNickOpt))
+                    CVARS_SET("nick", szNickOpt);
+            }
+            else if (const char* szNickOptLong = GetCommandLineOption("nick"))
+            {
+                if (IsValidNick(szNickOptLong))
+                    CVARS_SET("nick", szNickOptLong);
+            }
+
             // Normalize the Neon-only browser scheme before using the existing
             // MTA connection parser. This keeps the network command and its
             // validation identical for browser and in-client connections.
@@ -2862,13 +2874,8 @@ void CCore::DoPostFramePulse()
             }
         }
 
-        if (m_menuFrame >= 75 && m_requestNewNickname && GetLocalGUI()->GetMainMenu()->IsVisible() && !GetLocalGUI()->GetMainMenu()->IsFading() &&
-            !GetLocalGUI()->GetMainMenu()->GetQuestionWindow()->IsVisible())
-        {
-            // Request a new nickname if we're waiting for one
-            GetLocalGUI()->GetMainMenu()->GetSettingsWindow()->RequestNewNickname();
-            m_requestNewNickname = false;
-        }
+        // Project Genesis: Disable first-run nickname prompt (nickname is managed by launcher)
+        m_requestNewNickname = false;
     }
 
     if (!IsFocused() && m_bLastFocused)

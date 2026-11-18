@@ -7214,18 +7214,8 @@ void NewNicknameCallback(void* ptr, unsigned int uiButton, std::string strNick)
 
 void CSettings::RequestNewNickname()
 {
-    std::string strNick;
-    CVARS_GET("nick", strNick);
-
-    CQuestionBox* pQuestionBox = CCore::GetSingleton().GetLocalGUI()->GetMainMenu()->GetQuestionWindow();
-    pQuestionBox->Reset();
-    pQuestionBox->SetTitle(_("Please enter a nickname"));
-    pQuestionBox->SetMessage(_("Please enter a nickname to be used ingame.  \nThis will be your name when you connect to and play in a server"));
-    pQuestionBox->SetButton(0, _("Cancel"));
-    pQuestionBox->SetButton(1, _("OK"));
-    pQuestionBox->SetEditbox(0, strNick)->SetMaxLength(MAX_PLAYER_NICK_LENGTH);
-    pQuestionBox->SetCallbackEdit(NewNicknameCallback);
-    pQuestionBox->Show();
+    // Project Genesis: First-run nickname prompt disabled
+    return;
 }
 
 bool CSettings::OnShowAdvancedSettingDescription(CGUIElement* pElement)

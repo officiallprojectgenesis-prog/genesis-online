@@ -707,7 +707,9 @@ bool CVersionUpdater::SaveConfigToXML()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::EnableChecking(bool bOn)
 {
-    m_bEnabled = bOn;
+    // Project Genesis: Auto-updater disabled so upstream updates never overwrite custom client files.
+    (void)bOn;
+    m_bEnabled = false;
     EnsureLoadedConfigFromXML();
 }
 
@@ -734,6 +736,9 @@ CReportWrap* CVersionUpdater::GetReportWrap()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::DoPulse()
 {
+    // Project Genesis: Auto-updater disabled.
+    return;
+
     // Updating shared binaries while CL2 is active could invalidate one of the
     // running processes. Resume normal checks after the secondary client exits.
     if (!m_bEnabled || IsUpdateBlockedBySecondaryClient())
@@ -859,6 +864,11 @@ void CVersionUpdater::DoPulse()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::InitiateUpdate(const SString& strType, const SString& strData, const SString& strHost)
 {
+    // Project Genesis: Auto-updater disabled.
+    (void)strType;
+    (void)strData;
+    (void)strHost;
+    return;
     if (IsUpdateBlockedBySecondaryClient())
         return;
 
@@ -916,6 +926,8 @@ void CVersionUpdater::InitiateDataFilesFix()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::InitiateManualCheck()
 {
+    // Project Genesis: Auto-updater disabled.
+    return;
     if (IsUpdateBlockedBySecondaryClient())
     {
         CCore::GetSingleton().ShowMessageBox(_("Information"), _("Update checking is disabled while the secondary client is running"),

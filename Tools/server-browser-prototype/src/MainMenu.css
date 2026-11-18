@@ -17,11 +17,11 @@
 }
 
 .main-menu {
-  --sa-ink: #04080b;
-  --sa-blue: #accbf1;
-  --sa-blue-muted: #65778a;
-  --sa-cream: #e4d29f;
-  --sa-white: #e7e7e2;
+  --sa-ink: #020704;
+  --sa-blue: #00ff7f;
+  --sa-blue-muted: #5e967b;
+  --sa-cream: #a7f3d0;
+  --sa-white: #ecfdf5;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -87,8 +87,9 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #020303 0%, #030404 32%, rgba(3, 4, 4, 0.92) 42%, rgba(3, 4, 4, 0.18) 73%),
-    linear-gradient(0deg, rgba(1, 2, 2, 0.88), transparent 34%, rgba(3, 4, 4, 0.18));
+    radial-gradient(circle at 18% 28%, rgba(0, 255, 127, 0.14) 0%, transparent 48%),
+    linear-gradient(90deg, #010603 0%, rgba(2, 12, 7, 0.94) 34%, rgba(3, 18, 10, 0.78) 48%, rgba(3, 18, 10, 0.16) 78%),
+    linear-gradient(0deg, rgba(1, 8, 4, 0.92), transparent 36%, rgba(2, 14, 8, 0.28));
 }
 
 .main-menu__content {
@@ -103,8 +104,19 @@
 .main-menu__brand {
   position: relative;
   width: max-content;
-  margin: 0 0 clamp(34px, 5.5vh, 66px) 11px;
-  transform: rotate(-2deg);
+  margin: 0 0 clamp(30px, 5vh, 58px) 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.main-menu__logo-mark {
+  width: clamp(72px, 6.8vw, 104px);
+  height: clamp(72px, 6.8vw, 104px);
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(0, 255, 127, 0.78)) drop-shadow(0 0 44px rgba(16, 185, 129, 0.35));
+  user-select: none;
 }
 
 /* "San Andreas Online" is about 1.7x wider than the old "MTA:SA Neon" mark, so it

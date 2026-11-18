@@ -10,17 +10,14 @@ interface SettingsProps {
   onClose(): void
 }
 
-const CATEGORIES = ['Game', 'Graphics', 'Audio', 'Controls', 'Interface', 'SA:O', 'Advanced'] as const
+const CATEGORIES = ['Game', 'Graphics', 'Audio', 'Controls'] as const
 type SettingsCategory = typeof CATEGORIES[number]
 
-const CATEGORY_COPY: Record<SettingsCategory, { eyebrow: string; reset: 'game' | 'graphics' | 'audio' | 'controls' | 'interface' | 'neon' | 'advanced' }> = {
+const CATEGORY_COPY: Record<SettingsCategory, { eyebrow: string; reset: 'game' | 'graphics' | 'audio' | 'controls' }> = {
   Game: { eyebrow: 'Player and multiplayer', reset: 'game' },
   Graphics: { eyebrow: 'Display and rendering', reset: 'graphics' },
   Audio: { eyebrow: 'Sound and user tracks', reset: 'audio' },
   Controls: { eyebrow: 'Input and key bindings', reset: 'controls' },
-  Interface: { eyebrow: 'Chat, language and web privacy', reset: 'interface' },
-  'SA:O': { eyebrow: 'San Andreas Online features', reset: 'neon' },
-  Advanced: { eyebrow: 'Compatibility and diagnostics', reset: 'advanced' },
 }
 
 export function Settings({ onClose }: SettingsProps) {
@@ -61,9 +58,6 @@ export function Settings({ onClose }: SettingsProps) {
     setActiveCategory(category)
   }
 
-  const skyEnabled = Boolean(values['skyGfx.enabled']) && !state.managed.skyGfx
-  const colorFilterEnabled = skyEnabled && Boolean(values['skyGfx.colorFilter'])
-  const radiosityEnabled = skyEnabled && Boolean(values['skyGfx.radiosity'])
   const setValue = (id: SettingId, value: SettingValue) => {
     if (id === 'graphics.dpiAware' && value === true && !values[id]) {
       setConfirmation({
@@ -154,75 +148,6 @@ export function Settings({ onClose }: SettingsProps) {
           {activeCategory === 'Audio' && <AudioSettings state={state} onChange={setValue} />}
 
           {activeCategory === 'Controls' && <ControlsSettings state={state} onChange={setValue} onAction={settings.action} />}
-
-          {activeCategory === 'Interface' && <InterfaceSettings state={state} onChange={setValue} onAction={settings.action} />}
-
-          {activeCategory === 'SA:O' && <><SettingsGroup title="Extended world">
-            <ToggleRow id="extendedWorld.enabled" value={Boolean(values['extendedWorld.enabled'])} onChange={setValue} />
-            <RangeRow id="extendedWorld.distance" value={Number(values['extendedWorld.distance'])} min={300} max={5000} step={100} suffix=" m"
-              disabled={!values['extendedWorld.enabled']} onChange={setValue} />
-          </SettingsGroup>
-
-          <SettingsGroup title="Project2DFX">
-            <ToggleRow id="distantLights.enabled" value={Boolean(values['distantLights.enabled'])} onChange={setValue} />
-            <ToggleRow id="distantLights.searchlights" value={Boolean(values['distantLights.searchlights'])}
-              disabled={!values['distantLights.enabled']} onChange={setValue} />
-            <RangeRow id="distantLights.coronaSize" value={Number(values['distantLights.coronaSize'])} min={0.1} max={1} step={0.05}
-              format={(value) => `${Math.round(value * 100)}%`} disabled={!values['distantLights.enabled']} onChange={setValue} />
-            <details>
-              <summary>Advanced light settings</summary>
-              <ToggleRow id="distantLights.autoDistance" value={Boolean(values['distantLights.autoDistance'])} disabled={!values['distantLights.enabled']} onChange={setValue} />
-              {!values['distantLights.autoDistance'] && <>
-            <RangeRow id="distantLights.distance" value={Number(values['distantLights.distance'])} min={300} max={5000} step={100} suffix=" m"
-              disabled={!values['distantLights.enabled']} onChange={setValue} />
-              </>}
-              <ToggleRow id="distantLights.growWithDistance" value={Boolean(values['distantLights.growWithDistance'])} disabled={!values['distantLights.enabled']} onChange={setValue} />
-              <RangeRow id="distantLights.nearAlpha" value={Number(values['distantLights.nearAlpha'])} min={0} max={1} step={0.05} disabled={!values['distantLights.enabled']} onChange={setValue} />
-              <RangeRow id="distantLights.reachFullAlpha" value={Number(values['distantLights.reachFullAlpha'])} min={1} max={2000} step={1} disabled={!values['distantLights.enabled']} onChange={setValue} />
-              <RangeRow id="distantLights.boostStart" value={Number(values['distantLights.boostStart'])} min={0} max={5000} step={10} disabled={!values['distantLights.enabled']} onChange={setValue} />
-              <RangeRow id="distantLights.farAlphaBoost" value={Number(values['distantLights.farAlphaBoost'])} min={1} max={8} step={0.1} disabled={!values['distantLights.enabled']} onChange={setValue} />
-            </details>
-            <ActionRow
-              label="Rebuild distant lights"
-              description="Re-scans the loaded GTA world for Project2DFX light sources. Use this after world assets change during a session."
-              disabled={!state.availability.rebuildDistantLights}
-              button="Rebuild now"
-              onAction={() => settings.action('rebuildDistantLights')}
-            />
-          </SettingsGroup>
-
-          <SettingsGroup title="SkyGfx" caption={`Bridge status: ${state.skyGfxStatus}`} managed={state.managed.skyGfx}>
-            <ToggleRow id="skyGfx.enabled" value={Boolean(values['skyGfx.enabled'])} disabled={state.managed.skyGfx} onChange={setValue} />
-            <ToggleRow id="skyGfx.colorFilter" value={Boolean(values['skyGfx.colorFilter'])} disabled={!skyEnabled} onChange={setValue} />
-            <ToggleRow id="skyGfx.colorFilterBlur" value={Boolean(values['skyGfx.colorFilterBlur'])} disabled={!colorFilterEnabled} onChange={setValue} />
-            <ToggleRow id="skyGfx.pcTimecycle" value={Boolean(values['skyGfx.pcTimecycle'])} disabled={!colorFilterEnabled} onChange={setValue} />
-            <ToggleRow id="skyGfx.depthBias" value={Boolean(values['skyGfx.depthBias'])} disabled={!skyEnabled} onChange={setValue} />
-            <ToggleRow id="skyGfx.ycbcr" value={Boolean(values['skyGfx.ycbcr'])} disabled={!skyEnabled} onChange={setValue} />
-            <ToggleRow id="skyGfx.radiosity" value={Boolean(values['skyGfx.radiosity'])} disabled={!skyEnabled} onChange={setValue} />
-            <SelectRow id="skyGfx.radiosityIntensity" value={Number(values['skyGfx.radiosityIntensity'])} disabled={!radiosityEnabled}
-              options={[['Soft · 24', 24], ['PS2 default · 35', 35], ['Strong · 48', 48], ['Very strong · 64', 64]]} onChange={setValue} />
-            <SelectRow id="skyGfx.radiosityFilterPasses" value={Number(values['skyGfx.radiosityFilterPasses'])} disabled={!radiosityEnabled}
-              options={[["1 pass", 1], ["2 passes", 2], ["3 passes", 3], ["4 passes", 4]]} onChange={setValue} />
-            <SelectRow id="skyGfx.radiosityRenderPasses" value={Number(values['skyGfx.radiosityRenderPasses'])} disabled={!radiosityEnabled}
-              options={[["1 pass", 1], ["2 passes", 2], ["3 passes", 3], ["4 passes", 4]]} onChange={setValue} />
-          </SettingsGroup>
-
-          <SettingsGroup title="Radar" caption="Position and shape use GTA's reference coordinate space." managed={state.managed.radar}>
-            <SelectRow id="radar.style" value={Number(values['radar.style'])} disabled={state.managed.radar}
-              options={[["GTA vanilla", 0], ["Definitive", 1]]} onChange={setValue} />
-            <div className="settings__preset-row" aria-label="Radar size presets">
-              <span>Size presets</span>
-              <button type="button" disabled={state.managed.radar} onClick={() => settings.action('radarPreset', 'neon')}>SA:O</button>
-              <button type="button" disabled={state.managed.radar} onClick={() => settings.action('radarPreset', 'vanilla')}>Vanilla</button>
-            </div>
-            <RangeRow id="radar.positionX" value={Number(values['radar.positionX'])} min={0} max={640} step={1} disabled={state.managed.radar} onChange={setValue} />
-            <RangeRow id="radar.positionY" value={Number(values['radar.positionY'])} min={0} max={448} step={1} disabled={state.managed.radar} onChange={setValue} />
-            <RangeRow id="radar.width" value={Number(values['radar.width'])} min={40} max={200} step={0.5} disabled={state.managed.radar} onChange={setValue} />
-            <RangeRow id="radar.height" value={Number(values['radar.height'])} min={40} max={200} step={0.5} disabled={state.managed.radar} onChange={setValue} />
-            <ToggleRow id="radar.widescreenSafe" value={Boolean(values['radar.widescreenSafe'])} disabled={state.managed.radar} onChange={setValue} />
-          </SettingsGroup></>}
-
-          {activeCategory === 'Advanced' && <AdvancedSettings state={state} onChange={setValue} onAction={settings.action} />}
         </section>
       </div>
 
@@ -255,15 +180,11 @@ export function Settings({ onClose }: SettingsProps) {
   )
 }
 
-function GameSettings({ state, onChange, onAction }: SettingsSectionProps) {
+function GameSettings({ state, onChange }: SettingsSectionProps) {
   const values = state.values
   return <>
-    <SettingsGroup title="Player identity">
-      <TextRow id="game.nickname" value={String(values['game.nickname'])} maxLength={22} onChange={onChange} />
-      <ActionRow label="Generate a nickname" description="Creates a random valid nickname without contacting a server." button="Randomize"
-        disabled={false} onAction={() => onAction('randomNickname')} />
+    <SettingsGroup title="Session">
       <ToggleRow id="game.savePasswords" value={Boolean(values['game.savePasswords'])} onChange={onChange} />
-      <ToggleRow id="game.autoRefreshBrowser" value={Boolean(values['game.autoRefreshBrowser'])} onChange={onChange} />
       <ToggleRow id="game.askBeforeDisconnect" value={Boolean(values['game.askBeforeDisconnect'])} onChange={onChange} />
     </SettingsGroup>
     <SettingsGroup title="Server permissions">
@@ -271,9 +192,7 @@ function GameSettings({ state, onChange, onAction }: SettingsSectionProps) {
       <ToggleRow id="game.allowExternalSounds" value={Boolean(values['game.allowExternalSounds'])} onChange={onChange} />
       <ToggleRow id="game.alwaysShowTransferBox" value={Boolean(values['game.alwaysShowTransferBox'])} onChange={onChange} />
     </SettingsGroup>
-    <SettingsGroup title="Presence and files">
-      <ToggleRow id="game.discordRichPresence" value={Boolean(values['game.discordRichPresence'])} onChange={onChange} />
-      <ToggleRow id="game.discordShareData" value={Boolean(values['game.discordShareData'])} disabled={!values['game.discordRichPresence']} onChange={onChange} />
+    <SettingsGroup title="Status and files">
       <ToggleRow id="game.steamStatus" value={Boolean(values['game.steamStatus'])} onChange={onChange} />
       <ToggleRow id="game.saveCameraPhotos" value={Boolean(values['game.saveCameraPhotos'])} onChange={onChange} />
       {state.availability.customizedSAFiles && <ToggleRow id="game.customizedSAFiles" value={Boolean(values['game.customizedSAFiles'])} onChange={onChange} />}
@@ -341,89 +260,6 @@ function ControlsSettings({ state, onChange, onAction }: SettingsSectionProps) {
       <BindEditor rows={state.binds} capture={state.capture} onCapture={(id, slot) => onAction('captureBind', `${id}|${slot}`)} />
       <ActionRow label="Restore default bindings" description="Replaces user GTA and San Andreas Online bindings with the standard defaults."
         button="Load defaults" disabled={false} onAction={() => onAction('resetBinds')} />
-    </SettingsGroup>
-  </>
-}
-
-function InterfaceSettings({ state, onChange, onAction }: SettingsSectionProps) {
-  const values = state.values
-  return <>
-    <SettingsGroup title="Language & legacy windows">
-      <StringSelectRow id="interface.locale" value={String(values['interface.locale'])} disabled={state.availability.connected}
-        options={state.locales.map((locale) => [locale.label, locale.code])} onChange={onChange} />
-      <StringSelectRow id="interface.skin" value={String(values['interface.skin'])} disabled={state.availability.connected}
-        options={state.skins.map((skin) => [skin, skin])} onChange={onChange} />
-    </SettingsGroup>
-    <SettingsGroup title="Chat appearance">
-      <ChatPresetRow presets={state.chatPresets} onLoad={(id) => onAction('chatPreset', id)} />
-      <ColorRow id="interface.chatBackgroundColor" value={Number(values['interface.chatBackgroundColor'])} onChange={onChange} />
-      <ColorRow id="interface.chatTextColor" value={Number(values['interface.chatTextColor'])} minAlpha={128} onChange={onChange} />
-      <ColorRow id="interface.chatInputBackgroundColor" value={Number(values['interface.chatInputBackgroundColor'])} onChange={onChange} />
-      <ColorRow id="interface.chatInputTextColor" value={Number(values['interface.chatInputTextColor'])} minAlpha={128} onChange={onChange} />
-      <SelectRow id="interface.chatFont" value={Number(values['interface.chatFont'])}
-        options={[["Tahoma", 0], ["Verdana", 1], ["Tahoma Bold", 2], ["Arial", 3]]} onChange={onChange} />
-      <RangeRow id="interface.chatLines" value={Number(values['interface.chatLines'])} min={3} max={62} step={1} onChange={onChange} />
-      <RangeRow id="interface.chatScaleX" value={Number(values['interface.chatScaleX'])} min={0.5} max={3} step={0.1} format={(v) => `${v.toFixed(1)}x`} onChange={onChange} />
-      <RangeRow id="interface.chatScaleY" value={Number(values['interface.chatScaleY'])} min={0.5} max={3} step={0.1} format={(v) => `${v.toFixed(1)}x`} onChange={onChange} />
-      <RangeRow id="interface.chatWidth" value={Number(values['interface.chatWidth'])} min={0.5} max={4} step={0.1} format={(v) => `${v.toFixed(1)}x`} onChange={onChange} />
-      <ToggleRow id="interface.chatCssText" value={Boolean(values['interface.chatCssText'])} onChange={onChange} />
-      <ToggleRow id="interface.chatCssBackground" value={Boolean(values['interface.chatCssBackground'])} onChange={onChange} />
-      <ToggleRow id="interface.chatNickCompletion" value={Boolean(values['interface.chatNickCompletion'])} onChange={onChange} />
-      <ToggleRow id="interface.chatTextOutline" value={Boolean(values['interface.chatTextOutline'])} onChange={onChange} />
-      <NumberRow id="interface.chatLineLife" value={Number(values['interface.chatLineLife'])} min={1} max={120000} step={1} suffix=" seconds" onChange={onChange} />
-      <NumberRow id="interface.chatLineFadeOut" value={Number(values['interface.chatLineFadeOut'])} min={1} max={30000} step={1} suffix=" seconds" onChange={onChange} />
-    </SettingsGroup>
-    <SettingsGroup title="Chat layout" caption="Offsets use relative screen coordinates.">
-      <SelectRow id="interface.chatPositionHorizontal" value={Number(values['interface.chatPositionHorizontal'])} options={[["Left", 0], ["Center", 1], ["Right", 2]]} onChange={onChange} />
-      <SelectRow id="interface.chatPositionVertical" value={Number(values['interface.chatPositionVertical'])} options={[["Top", 0], ["Center", 1], ["Bottom", 2]]} onChange={onChange} />
-      <SelectRow id="interface.chatTextAlignment" value={Number(values['interface.chatTextAlignment'])} options={[["Left", 0], ["Right", 1]]} onChange={onChange} />
-      <RangeRow id="interface.chatOffsetX" value={Number(values['interface.chatOffsetX'])} min={-1} max={1} step={0.0025} format={(v) => v.toFixed(4)} onChange={onChange} />
-      <RangeRow id="interface.chatOffsetY" value={Number(values['interface.chatOffsetY'])} min={-1} max={1} step={0.0025} format={(v) => v.toFixed(4)} onChange={onChange} />
-    </SettingsGroup>
-    <SettingsGroup title="Desktop notifications">
-      <ToggleRow id="interface.flashWindow" value={Boolean(values['interface.flashWindow'])} onChange={onChange} />
-      <ToggleRow id="interface.trayNotifications" value={Boolean(values['interface.trayNotifications'])} onChange={onChange} />
-    </SettingsGroup>
-    <SettingsGroup title="Web content & privacy" caption="CEF permissions used by browser resources. Domain lists apply after reconnecting.">
-      <ToggleRow id="browser.remoteWebsites" value={Boolean(values['browser.remoteWebsites'])} onChange={onChange} />
-      <ToggleRow id="browser.remoteJavascript" value={Boolean(values['browser.remoteJavascript'])} disabled={!values['browser.remoteWebsites']} onChange={onChange} />
-      <ToggleRow id="browser.gpuRendering" value={Boolean(values['browser.gpuRendering'])} onChange={onChange} />
-      <ToggleRow id="browser.videoAcceleration" value={Boolean(values['browser.videoAcceleration'])} onChange={onChange} />
-      <DomainList title="Custom blacklist" entries={state.browserBlacklist} addLabel="Block domain"
-        onAdd={(domain) => onAction('browserBlacklistAdd', domain)} onRemove={(domain) => onAction('browserBlacklistRemove', domain)}
-        onClear={() => onAction('browserBlacklistClear')} />
-      <DomainList title="Custom whitelist" entries={state.browserWhitelist} addLabel="Allow domain"
-        onAdd={(domain) => onAction('browserWhitelistAdd', domain)} onRemove={(domain) => onAction('browserWhitelistRemove', domain)}
-        onClear={() => onAction('browserWhitelistClear')} />
-    </SettingsGroup>
-  </>
-}
-
-function AdvancedSettings({ state, onChange, onAction }: SettingsSectionProps) {
-  const values = state.values
-  return <>
-    <SettingsGroup title="Compatibility & performance">
-      <SelectRow id="advanced.fastClothesLoading" value={Number(values['advanced.fastClothesLoading'])} options={[["Off", 0], ["Auto", 1], ["On", 2]]} onChange={onChange} />
-      <SelectRow id="advanced.browserSpeed" value={Number(values['advanced.browserSpeed'])} options={[["Very slow", 0], ["Default", 1], ["Fast", 2]]} onChange={onChange} />
-      <SelectRow id="advanced.singleConnection" value={Number(values['advanced.singleConnection'])} options={[["Default", 0], ["On", 1]]} onChange={onChange} />
-      <SelectRow id="advanced.packetTag" value={Number(values['advanced.packetTag'])} options={[["Default", 0], ["On", 1]]} onChange={onChange} />
-      <SelectRow id="advanced.progressAnimation" value={Number(values['advanced.progressAnimation'])} options={[["Off", 0], ["Default", 1]]} onChange={onChange} />
-      <SelectRow id="advanced.processPriority" value={Number(values['advanced.processPriority'])} options={[["Normal", 0], ["Above normal", 1], ["High", 2]]} onChange={onChange} />
-      <RangeRow id="advanced.streamingMemory" value={Number(values['advanced.streamingMemory'])} min={state.availability.streamingMemoryMin}
-        max={state.availability.streamingMemoryMax} step={1} suffix=" MB" onChange={onChange} />
-      <ToggleRow id="advanced.cpuAffinity" value={Boolean(values['advanced.cpuAffinity'])} onChange={onChange} />
-    </SettingsGroup>
-    <SettingsGroup title="Diagnostics">
-      <SelectRow id="advanced.debugSetting" value={Number(values['advanced.debugSetting'])}
-        options={[["Default", 0], ["#6734 Graphics", 1], ["#6732 D3D", 3], ["Log timing", 4], ["Joystick", 5], ["Lua trace", 6], ["Resize always", 7], ["Resize never", 8]]} onChange={onChange} />
-      <ActionRow label="Client resource files" description={`Opens the client resource cache in Windows Explorer.${state.availability.resourceCachePath ? ` Current location: ${state.availability.resourceCachePath}` : ''}`}
-        button="Show in Explorer" disabled={false} onAction={() => onAction('openResourceFolder')} />
-    </SettingsGroup>
-    <SettingsGroup title="Updater">
-      <SelectRow id="advanced.updateBuildType" value={Number(values['advanced.updateBuildType'])} options={[["Default", 0], ["Nightly", 2]]} onChange={onChange} />
-      <SelectRow id="advanced.updateAutoInstall" value={Number(values['advanced.updateAutoInstall'])} options={[["Off", 0], ["Default", 1]]} onChange={onChange} />
-      <ActionRow label="Check for updates" description="Starts an immediate update check using the selected channel."
-        button="Check now" disabled={false} onAction={() => onAction('checkForUpdates')} />
     </SettingsGroup>
   </>
 }
@@ -573,25 +409,6 @@ function SelectRow({ id, value, options, disabled = false, onChange }: RowProps 
   )
 }
 
-function StringSelectRow({ id, value, options, disabled = false, onChange }: RowProps & { value: string; options: Array<[string, string]> }) {
-  return (
-    <SettingRow id={id} disabled={disabled}>
-      <select aria-label={SETTINGS_COPY[id].label} value={value} disabled={disabled} onChange={(event) => onChange(id, event.target.value)}>
-        {options.map(([label, optionValue]) => <option key={optionValue} value={optionValue}>{label}</option>)}
-      </select>
-    </SettingRow>
-  )
-}
-
-function TextRow({ id, value, maxLength, disabled = false, onChange }: RowProps & { value: string; maxLength: number }) {
-  return (
-    <SettingRow id={id} disabled={disabled}>
-      <input className="settings-text" type="text" aria-label={SETTINGS_COPY[id].label} value={value} maxLength={maxLength} disabled={disabled}
-        onChange={(event) => onChange(id, event.target.value)} />
-    </SettingRow>
-  )
-}
-
 function PreciseMouseRow({ id, value, min, max, step, suffix, disabled = false, onChange }: RowProps & {
   value: number; min: number; max: number; step: number; suffix?: string
 }) {
@@ -613,39 +430,6 @@ function PreciseMouseRow({ id, value, min, max, step, suffix, disabled = false, 
       <span>{suffix}</span>
     </div>
   </SettingRow>
-}
-
-function NumberRow({ id, value, min, max, step, suffix, disabled = false, onChange }: RowProps & {
-  value: number; min: number; max: number; step: number; suffix?: string
-}) {
-  return (
-    <SettingRow id={id} disabled={disabled}>
-      <label className="settings-number">
-        <input type="number" aria-label={SETTINGS_COPY[id].label} value={value} min={min} max={max} step={step} disabled={disabled}
-          onChange={(event) => event.target.value !== '' && onChange(id, Number(event.target.value))} />
-        {suffix && <span>{suffix}</span>}
-      </label>
-    </SettingRow>
-  )
-}
-
-function ColorRow({ id, value, minAlpha = 0, disabled = false, onChange }: RowProps & { value: number; minAlpha?: number }) {
-  const packed = value >>> 0
-  const alpha = (packed >>> 24) & 0xff
-  const rgb = packed & 0xffffff
-  const color = `#${rgb.toString(16).padStart(6, '0')}`
-  const setRgb = (hex: string) => onChange(id, ((alpha << 24) | Number.parseInt(hex.slice(1), 16)) >>> 0)
-  const setAlpha = (nextAlpha: number) => onChange(id, ((Math.max(minAlpha, nextAlpha) << 24) | rgb) >>> 0)
-  return (
-    <SettingRow id={id} disabled={disabled}>
-      <div className="settings-color">
-        <input type="color" value={color} disabled={disabled} aria-label={`${SETTINGS_COPY[id].label} RGB`} onChange={(event) => setRgb(event.target.value)} />
-        <input type="range" value={Math.max(minAlpha, alpha)} min={minAlpha} max={255} step={1} disabled={disabled} aria-label={`${SETTINGS_COPY[id].label} opacity`}
-          onChange={(event) => setAlpha(Number(event.target.value))} />
-        <output>{Math.round(alpha / 255 * 100)}%</output>
-      </div>
-    </SettingRow>
-  )
 }
 
 function BindEditor({ rows, capture, onCapture }: {
@@ -670,50 +454,6 @@ function BindEditor({ rows, capture, onCapture }: {
       </div>
     })}
   </div>
-}
-
-function ChatPresetRow({ presets, onLoad }: { presets: SettingsState['chatPresets']; onLoad(id: string): void }) {
-  const [selected, setSelected] = useState(presets[0]?.id ?? '')
-  useEffect(() => {
-    if (!presets.some((preset) => preset.id === selected)) setSelected(presets[0]?.id ?? '')
-  }, [presets, selected])
-  return (
-    <SettingRow copy={{ label: 'Chat preset', description: 'Loads a saved chatbox preset into this draft. Review the resulting values, then choose Apply to keep them.' }} disabled={presets.length === 0}>
-      <div className="settings-preset-select">
-        <select aria-label="Chat preset" value={selected} disabled={presets.length === 0} onChange={(event) => setSelected(event.target.value)}>
-          {presets.length === 0 && <option value="">No presets found</option>}
-          {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-        </select>
-        <button className="settings-action" type="button" disabled={!selected} onClick={() => onLoad(selected)}>Load</button>
-      </div>
-    </SettingRow>
-  )
-}
-
-function DomainList({ title, entries, addLabel, onAdd, onRemove, onClear }: {
-  title: string
-  entries: string[]
-  addLabel: string
-  onAdd(domain: string): void
-  onRemove(domain: string): void
-  onClear(): void
-}) {
-  const [domain, setDomain] = useState('')
-  const submit = () => {
-    const value = domain.trim().toLowerCase()
-    if (!value) return
-    onAdd(value)
-    setDomain('')
-  }
-  return <section className="settings-domains">
-    <header><h4>{title}</h4><button type="button" disabled={entries.length === 0} onClick={onClear}>Remove all</button></header>
-    <div className="settings-domains__add">
-      <input type="text" value={domain} maxLength={253} placeholder="example.com" aria-label={`${title} domain`}
-        onChange={(event) => setDomain(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && submit()} />
-      <button type="button" onClick={submit}>{addLabel}</button>
-    </div>
-    {entries.length > 0 && <ul>{entries.map((entry) => <li key={entry}><span>{entry}</span><button type="button" onClick={() => onRemove(entry)}>Remove</button></li>)}</ul>}
-  </section>
 }
 
 function ActionRow({ label, description, button, disabled, onAction }: { label: string; description: string; button: string; disabled: boolean; onAction(): void }) {
