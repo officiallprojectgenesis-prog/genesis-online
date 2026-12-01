@@ -14,6 +14,9 @@
 
 #include "resource.h"
 #include <chrono>
+#include <objidl.h>
+#include <gdiplus.h>
+#pragma comment(lib, "gdiplus.lib")
 
 static UINT GetWindowDpi(HWND window);
 static SIZE GetPrimaryMonitorSize();
@@ -120,7 +123,8 @@ bool Splash::CreateSplashWindow(HINSTANCE instance)
             return false;
     }
 
-    HWND window = CreateWindow(windowClass.lpszClassName, "San Andreas Online", WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL,
+    // [PROJECT: GENESIS] Branded borderless splash window
+    HWND window = CreateWindow(windowClass.lpszClassName, "Project : Genesis", WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL,
                                NULL, instance, NULL);
 
     if (window == nullptr)
@@ -129,22 +133,27 @@ bool Splash::CreateSplashWindow(HINSTANCE instance)
         return false;
     }
 
-    // The source bitmap is 1000x500, but we render it at half size.
     SIZE monitorSize = GetPrimaryMonitorSize();
     UINT dpi = GetWindowDpi(window);
-    m_width = ScaleToDpi(500, dpi);
-    m_height = ScaleToDpi(250, dpi);
+    m_width = ScaleToDpi(560, dpi);
+    m_height = ScaleToDpi(270, dpi);
     int x = (monitorSize.cx - m_width) / 2;
     int y = (monitorSize.cy - m_height) / 2;
     MoveWindow(window, x, y, m_width, m_height, TRUE);
+
+    // [PROJECT: GENESIS] Sleek rounded window corners
+    int  radius = ScaleToDpi(14, dpi);
+    HRGN roundRgn = CreateRoundRectRgn(0, 0, m_width + 1, m_height + 1, radius, radius);
+    SetWindowRgn(window, roundRgn, TRUE);
+
     ShowWindow(window, SW_SHOW);
 
     // Calculate the position and size of the loading bar.
     m_barLastUpdate = hrc::now();
     m_barX = {};
-    m_barY = ScaleToDpi(197, dpi);
+    m_barY = m_height - ScaleToDpi(16, dpi);
     m_barWidth = m_width;
-    m_barHeight = ScaleToDpi(5, dpi) + 1;  // We add 1 pixel because scaling can cause the bar to be too small.
+    m_barHeight = ScaleToDpi(5, dpi) + 1;
 
     m_windowClass = windowClass;
     m_window = window;
@@ -238,6 +247,139 @@ bool Splash::CreateDeviceResources()
         SetStretchBltMode(bgContext, HALFTONE);
         if (!StretchBlt(bgContext, 0, 0, m_width, m_height, sourceContext, 0, 0, source.bmWidth, source.bmHeight, SRCCOPY))
             break;
+
+        // [PROJECT: GENESIS] Pre-render cinematic Image-2 style GDI+ splash with background + logo
+        Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+        ULONG_PTR                    gdiplusToken = 0;
+        if (Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr) == Gdiplus::Ok)
+        {
+            {
+                Gdiplus::Graphics g(bgContext);
+                g.SetSmoothingMode(Gdiplus::SmoothingModeHighQuality);
+                g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+                g.SetTextRenderingHint(Gdiplus::TextRenderingHintClearTypeGridFit);
+
+                // Base dark obsidian gradient
+                Gdiplus::LinearGradientBrush bgGrad(
+                    Gdiplus::Point(0, 0), Gdiplus::Point(m_width, m_height),
+                    Gdiplus::Color(255, 4, 8, 6), Gdiplus::Color(255, 8, 16, 12));
+                g.FillRectangle(&bgGrad, 0, 0, m_width, m_height);
+
+                // Try loading genesis_bg1.jpg next to loader/MTA for cinematic backdrop
+                wchar_t exePath[MAX_PATH]{};
+                if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0)
+                {
+                    if (wchar_t* slash = wcsrchr(exePath, L'\\'))
+                        *slash = L'\0';
+                    std::wstring bgPath = std::wstring(exePath) + L"\\MTA\\cef\\serverbrowser\\backgrounds\\genesis_bg1.jpg";
+                    Gdiplus::Image bgImg(bgPath.c_str());
+                    if (bgImg.GetLastStatus() == Gdiplus::Ok)
+                    {
+                        g.DrawImage(&bgImg, 0, 0, m_width, m_height);
+                    }
+                }
+
+                // Cinematic dark vignette overlay so text & logo pop cleanly
+                Gdiplus::LinearGradientBrush vignette(
+                    Gdiplus::Point(0, 0), Gdiplus::Point(0, m_height),
+                    Gdiplus::Color(150, 4, 9, 7), Gdiplus::Color(242, 4, 9, 7));
+                g.FillRectangle(&vignette, 0, 0, m_width, m_height);
+
+                // Subtle 1px emerald border
+                Gdiplus::Pen borderPen(Gdiplus::Color(110, 16, 185, 129), 1.0f);
+                g.DrawRectangle(&borderPen, 0.5f, 0.5f, static_cast<float>(m_width - 1), static_cast<float>(m_height - 1));
+
+                // Load embedded genesis_logo.png from RCDATA
+                Gdiplus::Image* logoImg = nullptr;
+                HRSRC           hRes = FindResource(m_windowClass.hInstance, MAKEINTRESOURCE(IDR_GENESIS_LOGO), RT_RCDATA);
+                if (hRes)
+                {
+                    HGLOBAL hMem = LoadResource(m_windowClass.hInstance, hRes);
+                    DWORD   dwSize = SizeofResource(m_windowClass.hInstance, hRes);
+                    if (hMem && dwSize > 0)
+                    {
+                        void*   pData = LockResource(hMem);
+                        HGLOBAL hBuf = GlobalAlloc(GMEM_MOVEABLE, dwSize);
+                        if (hBuf)
+                        {
+                            void* pBuf = GlobalLock(hBuf);
+                            if (pBuf)
+                            {
+                                memcpy(pBuf, pData, dwSize);
+                                GlobalUnlock(hBuf);
+                                IStream* pStream = nullptr;
+                                if (SUCCEEDED(CreateStreamOnHGlobal(hBuf, TRUE, &pStream)))
+                                {
+                                    logoImg = Gdiplus::Image::FromStream(pStream);
+                                    pStream->Release();
+                                }
+                                else
+                                    GlobalFree(hBuf);
+                            }
+                            else
+                                GlobalFree(hBuf);
+                        }
+                    }
+                }
+
+                const float padX = static_cast<float>(m_width) * 0.055f;
+                const float padY = static_cast<float>(m_height) * 0.085f;
+                const float badgeSize = static_cast<float>(m_height) * 0.21f;
+
+                // Top-left logo badge
+                Gdiplus::SolidBrush badgeBg(Gdiplus::Color(215, 6, 12, 9));
+                Gdiplus::Pen        badgePen(Gdiplus::Color(140, 16, 185, 129), 1.2f);
+                g.FillRectangle(&badgeBg, padX, padY, badgeSize, badgeSize);
+                g.DrawRectangle(&badgePen, padX, padY, badgeSize, badgeSize);
+
+                if (logoImg && logoImg->GetLastStatus() == Gdiplus::Ok)
+                {
+                    const float inset = badgeSize * 0.14f;
+                    g.DrawImage(logoImg, padX + inset, padY + inset, badgeSize - inset * 2.0f, badgeSize - inset * 2.0f);
+                }
+                delete logoImg;
+
+                Gdiplus::FontFamily   fontFamily(L"Segoe UI");
+                Gdiplus::StringFormat rightFmt;
+                rightFmt.SetAlignment(Gdiplus::StringAlignmentFar);
+                rightFmt.SetLineAlignment(Gdiplus::StringAlignmentNear);
+
+                Gdiplus::SolidBrush whiteBrush(Gdiplus::Color(255, 244, 250, 246));
+                Gdiplus::SolidBrush emeraldBrush(Gdiplus::Color(255, 16, 185, 129));
+                Gdiplus::SolidBrush mutedBrush(Gdiplus::Color(255, 167, 184, 176));
+
+                // Top-right brand mark
+                Gdiplus::Font  topSubFont(&fontFamily, static_cast<float>(m_height) * 0.042f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+                Gdiplus::Font  topMainFont(&fontFamily, static_cast<float>(m_height) * 0.105f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+                Gdiplus::Font  topTagFont(&fontFamily, static_cast<float>(m_height) * 0.036f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+                const float    rightW = static_cast<float>(m_width) * 0.55f;
+                const float    rightX = static_cast<float>(m_width) - padX - rightW;
+
+                g.DrawString(L"P R O J E C T", -1, &topSubFont, Gdiplus::RectF(rightX, padY, rightW, 20.0f), &rightFmt, &whiteBrush);
+                g.DrawString(L"GENESIS", -1, &topMainFont, Gdiplus::RectF(rightX, padY + static_cast<float>(m_height) * 0.042f, rightW, 36.0f),
+                             &rightFmt, &emeraldBrush);
+                g.DrawString(L"GEORGIAN ROLEPLAY SERVER", -1, &topTagFont,
+                             Gdiplus::RectF(rightX, padY + static_cast<float>(m_height) * 0.155f, rightW, 16.0f), &rightFmt, &mutedBrush);
+
+                // Bottom-left Loading... + Project Genesis Online
+                Gdiplus::StringFormat leftFmt;
+                leftFmt.SetAlignment(Gdiplus::StringAlignmentNear);
+                leftFmt.SetLineAlignment(Gdiplus::StringAlignmentNear);
+
+                const float bottomTextY = static_cast<float>(m_barY) - static_cast<float>(m_height) * 0.28f;
+                Gdiplus::Font loadSmallFont(&fontFamily, static_cast<float>(m_height) * 0.062f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+                g.DrawString(L"Loading...", -1, &loadSmallFont, Gdiplus::RectF(padX, bottomTextY, 240.0f, 24.0f), &leftFmt, &mutedBrush);
+
+                Gdiplus::Font headlineFont(&fontFamily, static_cast<float>(m_height) * 0.115f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+                g.DrawString(L"Project Genesis", -1, &headlineFont,
+                             Gdiplus::RectF(padX, bottomTextY + static_cast<float>(m_height) * 0.075f, 340.0f, 40.0f), &leftFmt, &whiteBrush);
+                g.DrawString(L"Online", -1, &headlineFont,
+                             Gdiplus::RectF(padX + static_cast<float>(m_width) * 0.445f, bottomTextY + static_cast<float>(m_height) * 0.075f, 160.0f,
+                                            40.0f),
+                             &leftFmt, &emeraldBrush);
+            }
+            Gdiplus::GdiplusShutdown(gdiplusToken);
+        }
 
         SelectObject(sourceContext, barResource);
 
@@ -378,10 +520,28 @@ void Splash::Paint(HDC windowContext, bool drawBackground) const
 
     SelectClipRgn(windowContext, m_barRegion);
 
-    if (m_barX > 0)
-        BitBlt(windowContext, 0, m_barY, m_width, m_height, m_barContext, m_width - m_barX, 0, SRCCOPY);
+    // Dark track
+    RECT trackRect{0, m_barY, m_width, m_barY + m_barHeight};
+    HBRUSH trackBrush = CreateSolidBrush(RGB(14, 24, 19));
+    FillRect(windowContext, &trackRect, trackBrush);
+    DeleteObject(trackBrush);
 
-    BitBlt(windowContext, m_barX, m_barY, m_width, m_height, m_barContext, 0, 0, SRCCOPY);
+    // Animated emerald highlight segment
+    int segWidth = m_width / 3;
+    if (segWidth < 40)
+        segWidth = 40;
+    int segStart = m_barX;
+    int segEnd = segStart + segWidth;
+
+    HBRUSH emBrush = CreateSolidBrush(RGB(16, 185, 129));
+    RECT seg1{segStart, m_barY, (segEnd <= m_width ? segEnd : m_width), m_barY + m_barHeight};
+    FillRect(windowContext, &seg1, emBrush);
+    if (segEnd > m_width)
+    {
+        RECT segWrap{0, m_barY, segEnd - m_width, m_barY + m_barHeight};
+        FillRect(windowContext, &segWrap, emBrush);
+    }
+    DeleteObject(emBrush);
 }
 
 /**

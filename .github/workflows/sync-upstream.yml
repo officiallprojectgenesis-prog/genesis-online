@@ -1,0 +1,88 @@
+name: Sync Upstream (Dryxio/san-andreas-online)
+
+on:
+  schedule:
+    # Check upstream every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  sync:
+    name: Sync upstream master into custom-server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: custom-server
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream master
+        run: |
+          git remote add upstream https://github.com/Dryxio/san-andreas-online.git || git remote set-url upstream https://github.com/Dryxio/san-andreas-online.git
+          git fetch upstream master
+
+      - name: Fast-forward origin master
+        run: |
+          git checkout -B master upstream/master
+          git push origin master
+
+      - name: Merge upstream master into custom-server
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git checkout custom-server
+          behind=$(git rev-list --count custom-server..master)
+          if [ "$behind" -eq 0 ]; then
+            echo "Already up to date with upstream/master."
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git merge master --no-edit; then
+            git push origin custom-server
+            echo "Merged $behind commit(s) from upstream/master into custom-server."
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+          else
+            CONFLICTS=$(git diff --name-only --diff-filter=U || true)
+            git merge --abort
+            echo "Merge conflict detected in:"
+            echo "$CONFLICTS"
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+
+            existing_pr=$(gh pr list --base custom-server --head master --state open --json number --jq '.[0].number' || true)
+            if [ -z "$existing_pr" ]; then
+              gh pr create \
+                --base custom-server \
+                --head master \
+                --title "chore: sync upstream Dryxio/san-andreas-online (resolve conflicts)" \
+                --body "Automatic merge from \`Dryxio/san-andreas-online\` (\`master\`) into \`custom-server\` encountered conflicts in the following files:\n\n\`\`\`\n${CONFLICTS}\n\`\`\`\n\nPlease resolve the conflicts and merge this PR to keep Project Genesis up to date."
+            else
+              gh pr comment "$existing_pr" --body "Upstream has new commits, and conflicts remain in:\n\`\`\`\n${CONFLICTS}\n\`\`\`"
+            fi
+          fi
+
+      - name: Trigger Build workflow on custom-server
+        if: steps.merge.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build.yaml --ref custom-server

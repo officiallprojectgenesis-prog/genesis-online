@@ -22,10 +22,10 @@ CTransferBox::CTransferBox(TransferBoxType transferType) : m_GUI(g_pCore->GetGUI
     switch (transferType)
     {
         case TransferBoxType::MAP_DOWNLOAD:
-            m_titleProgressPrefix = _("Map download progress:");
+            m_titleProgressPrefix = _("Project : Genesis — Map download:");
             break;
         default:
-            m_titleProgressPrefix = _("Download Progress:");
+            m_titleProgressPrefix = _("Project : Genesis — Downloading:");
     }
 
     m_visible.set(TB_VISIBILITY_CLIENT_SCRIPT);
@@ -50,7 +50,7 @@ void CTransferBox::CreateTransferWindow()
 
     m_window.reset(m_GUI->CreateWnd());
     m_window->SetText("");
-    m_window->SetAlpha(0.7f);
+    m_window->SetAlpha(0.88f);
     m_window->SetVisible(false);
     m_window->SetAlwaysOnTop(true);
     m_window->SetCloseButtonEnabled(false);

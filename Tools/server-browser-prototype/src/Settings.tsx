@@ -10,14 +10,16 @@ interface SettingsProps {
   onClose(): void
 }
 
-const CATEGORIES = ['Game', 'Graphics', 'Audio', 'Controls'] as const
+// [PROJECT: GENESIS] Interface and Advanced tabs removed; Genesis features tab branded
+const CATEGORIES = ['Game', 'Graphics', 'Audio', 'Controls', 'Genesis'] as const
 type SettingsCategory = typeof CATEGORIES[number]
 
-const CATEGORY_COPY: Record<SettingsCategory, { eyebrow: string; reset: 'game' | 'graphics' | 'audio' | 'controls' }> = {
+const CATEGORY_COPY: Record<SettingsCategory, { eyebrow: string; reset: 'game' | 'graphics' | 'audio' | 'controls' | 'neon' }> = {
   Game: { eyebrow: 'Player and multiplayer', reset: 'game' },
   Graphics: { eyebrow: 'Display and rendering', reset: 'graphics' },
   Audio: { eyebrow: 'Sound and user tracks', reset: 'audio' },
   Controls: { eyebrow: 'Input and key bindings', reset: 'controls' },
+  Genesis: { eyebrow: 'Project : Genesis features', reset: 'neon' },
 }
 
 export function Settings({ onClose }: SettingsProps) {
@@ -58,6 +60,9 @@ export function Settings({ onClose }: SettingsProps) {
     setActiveCategory(category)
   }
 
+  const skyEnabled = Boolean(values['skyGfx.enabled']) && !state.managed.skyGfx
+  const colorFilterEnabled = skyEnabled && Boolean(values['skyGfx.colorFilter'])
+  const radiosityEnabled = skyEnabled && Boolean(values['skyGfx.radiosity'])
   const setValue = (id: SettingId, value: SettingValue) => {
     if (id === 'graphics.dpiAware' && value === true && !values[id]) {
       setConfirmation({
@@ -104,7 +109,7 @@ export function Settings({ onClose }: SettingsProps) {
       <div className="settings__wash" aria-hidden="true" />
       <header className="settings__header">
         <div>
-          <span className="settings__eyebrow">San Andreas Online Control Center</span>
+          <span className="settings__eyebrow">Project : Genesis Control Center</span>
           <h1>Settings</h1>
         </div>
         <button className="settings__close" type="button" onClick={closeAndDiscard} title="Back to main menu"
@@ -141,13 +146,78 @@ export function Settings({ onClose }: SettingsProps) {
           {!state.ready && <div className="settings__loading">Reading native settings…</div>}
           {state.error && <div className="settings__error" role="alert">{state.error}</div>}
 
-          {activeCategory === 'Game' && <GameSettings state={state} onChange={setValue} onAction={settings.action} />}
+          {activeCategory === 'Game' && <GameSettings state={state} onChange={setValue} />}
 
           {activeCategory === 'Graphics' && <GraphicsSettings state={state} onChange={setValue} onAction={settings.action} />}
 
           {activeCategory === 'Audio' && <AudioSettings state={state} onChange={setValue} />}
 
           {activeCategory === 'Controls' && <ControlsSettings state={state} onChange={setValue} onAction={settings.action} />}
+
+          {activeCategory === 'Genesis' && <><SettingsGroup title="Extended world">
+            <ToggleRow id="extendedWorld.enabled" value={Boolean(values['extendedWorld.enabled'])} onChange={setValue} />
+            <RangeRow id="extendedWorld.distance" value={Number(values['extendedWorld.distance'])} min={300} max={5000} step={100} suffix=" m"
+              disabled={!values['extendedWorld.enabled']} onChange={setValue} />
+          </SettingsGroup>
+
+          <SettingsGroup title="Project2DFX">
+            <ToggleRow id="distantLights.enabled" value={Boolean(values['distantLights.enabled'])} onChange={setValue} />
+            <ToggleRow id="distantLights.searchlights" value={Boolean(values['distantLights.searchlights'])}
+              disabled={!values['distantLights.enabled']} onChange={setValue} />
+            <RangeRow id="distantLights.coronaSize" value={Number(values['distantLights.coronaSize'])} min={0.1} max={1} step={0.05}
+              format={(value) => `${Math.round(value * 100)}%`} disabled={!values['distantLights.enabled']} onChange={setValue} />
+            <details>
+              <summary>Advanced light settings</summary>
+              <ToggleRow id="distantLights.autoDistance" value={Boolean(values['distantLights.autoDistance'])} disabled={!values['distantLights.enabled']} onChange={setValue} />
+              {!values['distantLights.autoDistance'] && <>
+            <RangeRow id="distantLights.distance" value={Number(values['distantLights.distance'])} min={300} max={5000} step={100} suffix=" m"
+              disabled={!values['distantLights.enabled']} onChange={setValue} />
+              </>}
+              <ToggleRow id="distantLights.growWithDistance" value={Boolean(values['distantLights.growWithDistance'])} disabled={!values['distantLights.enabled']} onChange={setValue} />
+              <RangeRow id="distantLights.nearAlpha" value={Number(values['distantLights.nearAlpha'])} min={0} max={1} step={0.05} disabled={!values['distantLights.enabled']} onChange={setValue} />
+              <RangeRow id="distantLights.reachFullAlpha" value={Number(values['distantLights.reachFullAlpha'])} min={1} max={2000} step={1} disabled={!values['distantLights.enabled']} onChange={setValue} />
+              <RangeRow id="distantLights.boostStart" value={Number(values['distantLights.boostStart'])} min={0} max={5000} step={10} disabled={!values['distantLights.enabled']} onChange={setValue} />
+              <RangeRow id="distantLights.farAlphaBoost" value={Number(values['distantLights.farAlphaBoost'])} min={1} max={8} step={0.1} disabled={!values['distantLights.enabled']} onChange={setValue} />
+            </details>
+            <ActionRow
+              label="Rebuild distant lights"
+              description="Re-scans the loaded GTA world for Project2DFX light sources. Use this after world assets change during a session."
+              disabled={!state.availability.rebuildDistantLights}
+              button="Rebuild now"
+              onAction={() => settings.action('rebuildDistantLights')}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title="SkyGfx" caption={`Bridge status: ${state.skyGfxStatus}`} managed={state.managed.skyGfx}>
+            <ToggleRow id="skyGfx.enabled" value={Boolean(values['skyGfx.enabled'])} disabled={state.managed.skyGfx} onChange={setValue} />
+            <ToggleRow id="skyGfx.colorFilter" value={Boolean(values['skyGfx.colorFilter'])} disabled={!skyEnabled} onChange={setValue} />
+            <ToggleRow id="skyGfx.colorFilterBlur" value={Boolean(values['skyGfx.colorFilterBlur'])} disabled={!colorFilterEnabled} onChange={setValue} />
+            <ToggleRow id="skyGfx.pcTimecycle" value={Boolean(values['skyGfx.pcTimecycle'])} disabled={!colorFilterEnabled} onChange={setValue} />
+            <ToggleRow id="skyGfx.depthBias" value={Boolean(values['skyGfx.depthBias'])} disabled={!skyEnabled} onChange={setValue} />
+            <ToggleRow id="skyGfx.ycbcr" value={Boolean(values['skyGfx.ycbcr'])} disabled={!skyEnabled} onChange={setValue} />
+            <ToggleRow id="skyGfx.radiosity" value={Boolean(values['skyGfx.radiosity'])} disabled={!skyEnabled} onChange={setValue} />
+            <SelectRow id="skyGfx.radiosityIntensity" value={Number(values['skyGfx.radiosityIntensity'])} disabled={!radiosityEnabled}
+              options={[['Soft · 24', 24], ['PS2 default · 35', 35], ['Strong · 48', 48], ['Very strong · 64', 64]]} onChange={setValue} />
+            <SelectRow id="skyGfx.radiosityFilterPasses" value={Number(values['skyGfx.radiosityFilterPasses'])} disabled={!radiosityEnabled}
+              options={[["1 pass", 1], ["2 passes", 2], ["3 passes", 3], ["4 passes", 4]]} onChange={setValue} />
+            <SelectRow id="skyGfx.radiosityRenderPasses" value={Number(values['skyGfx.radiosityRenderPasses'])} disabled={!radiosityEnabled}
+              options={[["1 pass", 1], ["2 passes", 2], ["3 passes", 3], ["4 passes", 4]]} onChange={setValue} />
+          </SettingsGroup>
+
+          <SettingsGroup title="Radar" caption="Position and shape use GTA's reference coordinate space." managed={state.managed.radar}>
+            <SelectRow id="radar.style" value={Number(values['radar.style'])} disabled={state.managed.radar}
+              options={[["GTA vanilla", 0], ["Definitive", 1]]} onChange={setValue} />
+            <div className="settings__preset-row" aria-label="Radar size presets">
+              <span>Size presets</span>
+              <button type="button" disabled={state.managed.radar} onClick={() => settings.action('radarPreset', 'neon')}>SA:O</button>
+              <button type="button" disabled={state.managed.radar} onClick={() => settings.action('radarPreset', 'vanilla')}>Vanilla</button>
+            </div>
+            <RangeRow id="radar.positionX" value={Number(values['radar.positionX'])} min={0} max={640} step={1} disabled={state.managed.radar} onChange={setValue} />
+            <RangeRow id="radar.positionY" value={Number(values['radar.positionY'])} min={0} max={448} step={1} disabled={state.managed.radar} onChange={setValue} />
+            <RangeRow id="radar.width" value={Number(values['radar.width'])} min={40} max={200} step={0.5} disabled={state.managed.radar} onChange={setValue} />
+            <RangeRow id="radar.height" value={Number(values['radar.height'])} min={40} max={200} step={0.5} disabled={state.managed.radar} onChange={setValue} />
+            <ToggleRow id="radar.widescreenSafe" value={Boolean(values['radar.widescreenSafe'])} disabled={state.managed.radar} onChange={setValue} />
+          </SettingsGroup></>}
         </section>
       </div>
 
@@ -180,10 +250,11 @@ export function Settings({ onClose }: SettingsProps) {
   )
 }
 
-function GameSettings({ state, onChange }: SettingsSectionProps) {
+function GameSettings({ state, onChange }: Omit<SettingsSectionProps, 'onAction'>) {
   const values = state.values
   return <>
-    <SettingsGroup title="Session">
+    {/* [PROJECT: GENESIS] Nickname & Nickname Generator removed (controlled by external launcher); Discord RPC forced ON */}
+    <SettingsGroup title="Multiplayer">
       <ToggleRow id="game.savePasswords" value={Boolean(values['game.savePasswords'])} onChange={onChange} />
       <ToggleRow id="game.askBeforeDisconnect" value={Boolean(values['game.askBeforeDisconnect'])} onChange={onChange} />
     </SettingsGroup>
@@ -192,7 +263,7 @@ function GameSettings({ state, onChange }: SettingsSectionProps) {
       <ToggleRow id="game.allowExternalSounds" value={Boolean(values['game.allowExternalSounds'])} onChange={onChange} />
       <ToggleRow id="game.alwaysShowTransferBox" value={Boolean(values['game.alwaysShowTransferBox'])} onChange={onChange} />
     </SettingsGroup>
-    <SettingsGroup title="Status and files">
+    <SettingsGroup title="Files and status">
       <ToggleRow id="game.steamStatus" value={Boolean(values['game.steamStatus'])} onChange={onChange} />
       <ToggleRow id="game.saveCameraPhotos" value={Boolean(values['game.saveCameraPhotos'])} onChange={onChange} />
       {state.availability.customizedSAFiles && <ToggleRow id="game.customizedSAFiles" value={Boolean(values['game.customizedSAFiles'])} onChange={onChange} />}

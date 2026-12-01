@@ -1017,6 +1017,9 @@ bool CMainConfig::LoadExtended()
     RegisterCommand("sfakelag", CConsoleCommands::FakeLag, false,
                     "Usage: sfakelag <packet loss> <extra ping> <ping variance> [<KBPS limit>]\nOnly available if enabled in the mtaserver.conf file.\nAdds "
                     "artificial packet loss, ping, jitter and bandwidth limits to the server-client connections.");
+    // [PROJECT: GENESIS] Live packet logger command
+    RegisterCommand("packetlog", CConsoleCommands::PacketLog, false,
+                    "Usage: packetlog <on|off|filter <id|all>>\nToggle or filter live network packet logging to logs/packets.log.");
     return true;
 }
 

@@ -1014,14 +1014,8 @@ void CSettings::CreateGUI()
     m_pButtonGenerateNickIcon->SetProperty("MousePassThroughEnabled", "True");
     m_pButtonGenerateNickIcon->SetProperty("DistributeCapturedInputs", "True");
 
-    // Project Genesis: Hide nick input controls from settings
-    m_pLabelNick->SetVisible(false);
-    m_pEditNick->SetVisible(false);
-    m_pButtonGenerateNick->SetVisible(false);
-    m_pButtonGenerateNickIcon->SetVisible(false);
-
     m_pSavePasswords = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabMultiplayer, _("Save server passwords"), true));
-    m_pSavePasswords->SetPosition(CVector2D(11, 13));
+    m_pSavePasswords->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 35.0f));
     m_pSavePasswords->GetPosition(vecTemp, false);
     m_pSavePasswords->AutoSize(NULL, 20.0f);
 
@@ -1050,16 +1044,15 @@ void CSettings::CreateGUI()
     m_pCheckBoxAllowDiscordRPC->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 20.0f));
     m_pCheckBoxAllowDiscordRPC->GetPosition(vecTemp, false);
     m_pCheckBoxAllowDiscordRPC->AutoSize(NULL, 20.0f);
-    m_pCheckBoxAllowDiscordRPC->SetVisible(false);
 
-    m_pCheckBoxAllowSteamClient = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabMultiplayer, _("Allow Project Genesis ingame status on Steam"), false));
-    m_pCheckBoxAllowSteamClient->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY));
+    m_pCheckBoxAllowSteamClient = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabMultiplayer, _("Allow GTA:SA ingame status on Steam"), false));
+    m_pCheckBoxAllowSteamClient->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 20.0f));
     m_pCheckBoxAllowSteamClient->GetPosition(vecTemp, false);
     m_pCheckBoxAllowSteamClient->AutoSize(NULL, 20.0f);
 
     // Enable camera photos getting saved to documents folder
     m_pPhotoSavingCheckbox = reinterpret_cast<CGUICheckBox*>(
-        pManager->CreateCheckBox(pTabMultiplayer, _("Save photos taken by camera weapon to Project Genesis User Files folder"), true));
+        pManager->CreateCheckBox(pTabMultiplayer, _("Save photos taken by camera weapon to GTA San Andreas User Files folder"), true));
     m_pPhotoSavingCheckbox->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 20.0f));
     m_pPhotoSavingCheckbox->GetPosition(vecTemp, false);
     m_pPhotoSavingCheckbox->AutoSize(NULL, 20.0f);
@@ -1070,7 +1063,7 @@ void CSettings::CreateGUI()
     m_pCheckBoxAskBeforeDisconnect->GetPosition(vecTemp, false);
     m_pCheckBoxAskBeforeDisconnect->AutoSize(NULL, 20.0f);
 
-    m_pCheckBoxCustomizedSAFiles = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabMultiplayer, _("Use customized game files"), true));
+    m_pCheckBoxCustomizedSAFiles = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabMultiplayer, _("Use customized GTA:SA files"), true));
     m_pCheckBoxCustomizedSAFiles->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 20.0f));
     m_pCheckBoxCustomizedSAFiles->GetPosition(vecTemp, false);
     m_pCheckBoxCustomizedSAFiles->AutoSize(NULL, 20.0f);
@@ -1120,7 +1113,7 @@ void CSettings::CreateGUI()
     /**
      *  Audio tab
      **/
-    fIndentX = pManager->CGUI_GetMaxTextExtent("default-normal", _("Master volume:"), _("Radio volume:"), _("SFX volume:"), _("Genesis volume:"),
+    fIndentX = pManager->CGUI_GetMaxTextExtent("default-normal", _("Master volume:"), _("Radio volume:"), _("SFX volume:"), _("SA:O volume:"),
                                                _("Voice volume:"), _("Play mode:"));
 
     m_pAudioGeneralLabel = reinterpret_cast<CGUILabel*>(pManager->CreateLabel(pTabAudio, _("General")));
@@ -1195,7 +1188,7 @@ void CSettings::CreateGUI()
     FinalizeSliderRow(tabPanelSize.fX, m_pAudioSFXVolume, m_pLabelSFXVolumeValue, 160.0f, kSliderLabelSpacing, m_pLabelSFXVolume);
 
     vecTemp.fX = 11;
-    m_pLabelMTAVolume = reinterpret_cast<CGUILabel*>(pManager->CreateLabel(pTabAudio, _("Genesis volume:")));
+    m_pLabelMTAVolume = reinterpret_cast<CGUILabel*>(pManager->CreateLabel(pTabAudio, _("SA:O volume:")));
     m_pLabelMTAVolume->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 29.0f));
     m_pLabelMTAVolume->GetPosition(vecTemp, false);
     m_pLabelMTAVolume->AutoSize();
@@ -1302,7 +1295,7 @@ void CSettings::CreateGUI()
     m_pCheckBoxMuteSFX->GetPosition(vecTemp, false);
     m_pCheckBoxMuteSFX->AutoSize(NULL, 20.0f);
 
-    m_pCheckBoxMuteMTA = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabAudio, _("Mute Genesis sounds when minimized"), true));
+    m_pCheckBoxMuteMTA = reinterpret_cast<CGUICheckBox*>(pManager->CreateCheckBox(pTabAudio, _("Mute SA:O sounds when minimized"), true));
     m_pCheckBoxMuteMTA->SetPosition(CVector2D(vecTemp.fX, vecTemp.fY + 20.0f));
     m_pCheckBoxMuteMTA->GetPosition(vecTemp, false);
     m_pCheckBoxMuteMTA->AutoSize(NULL, 20.0f);
@@ -2470,17 +2463,6 @@ void CSettings::CreateGUI()
 
     // Load the load of skins
     LoadSkins();
-
-    // Project Genesis: Remove Interface, Advanced, and SA:O tabs
-    if (m_pTabs)
-    {
-        if (m_pTabInterface)
-            m_pTabs->DeleteTab(m_pTabInterface);
-        if (m_pTabAdvanced)
-            m_pTabs->DeleteTab(m_pTabAdvanced);
-        if (m_pTabNeon)
-            m_pTabs->DeleteTab(m_pTabNeon);
-    }
 }
 
 void CSettings::DestroyGUI()
@@ -4821,10 +4803,10 @@ void CSettings::LoadData()
     CVARS_GET("always_show_transferbox", alwaysShowTransferBox);
     m_pCheckBoxAlwaysShowTransferBox->SetSelected(alwaysShowTransferBox);
 
-    // Allow DiscordRPC - Always enabled for Project Genesis
-    bool bAllowDiscordRPC = true;
-    CVARS_SET("allow_discord_rpc", true);
-    m_pCheckBoxAllowDiscordRPC->SetSelected(true);
+    // Allow DiscordRPC
+    bool bAllowDiscordRPC;
+    CVARS_GET("allow_discord_rpc", bAllowDiscordRPC);
+    m_pCheckBoxAllowDiscordRPC->SetSelected(bAllowDiscordRPC);
 
     // Allow connecting with the local Steam client
     bool allowSteamClient = false;
@@ -5414,10 +5396,10 @@ void CSettings::SaveData()
     CVARS_SET("always_show_transferbox", alwaysShowTransferBox);
     g_pCore->GetModManager()->TriggerCommand(mtasa::CMD_ALWAYS_SHOW_TRANSFERBOX, alwaysShowTransferBox);
 
-    // Allow DiscordRPC - Always enabled for Project Genesis
-    bool bAllowDiscordRPC = true;
-    CVARS_SET("allow_discord_rpc", true);
-    g_pCore->GetDiscord()->SetDiscordRPCEnabled(true);
+    // Allow DiscordRPC
+    bool bAllowDiscordRPC = m_pCheckBoxAllowDiscordRPC->GetSelected();
+    CVARS_SET("allow_discord_rpc", bAllowDiscordRPC);
+    g_pCore->GetDiscord()->SetDiscordRPCEnabled(bAllowDiscordRPC);
 
     if (bAllowDiscordRPC)
     {
@@ -5425,19 +5407,17 @@ void CSettings::SaveData()
 
         if (discord)
         {
-            std::string strNick = "Player";
-            g_pCore->GetCVars()->Get("nick", strNick);
+            const char* state = _("Main menu");
 
             if (g_pCore->IsConnected())
             {
-                discord->SetPresenceState("Playing Project Genesis", false);
-                discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
+                state = _("In-game");
+
+                const SString& serverName = g_pCore->GetLastConnectedServerName();
+                discord->SetPresenceDetails(serverName.c_str(), false);
             }
-            else
-            {
-                discord->SetPresenceState("Main menu", false);
-                discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
-            }
+
+            discord->SetPresenceState(state, false);
         }
     }
 
@@ -7214,8 +7194,18 @@ void NewNicknameCallback(void* ptr, unsigned int uiButton, std::string strNick)
 
 void CSettings::RequestNewNickname()
 {
-    // Project Genesis: First-run nickname prompt disabled
-    return;
+    std::string strNick;
+    CVARS_GET("nick", strNick);
+
+    CQuestionBox* pQuestionBox = CCore::GetSingleton().GetLocalGUI()->GetMainMenu()->GetQuestionWindow();
+    pQuestionBox->Reset();
+    pQuestionBox->SetTitle(_("Please enter a nickname"));
+    pQuestionBox->SetMessage(_("Please enter a nickname to be used ingame.  \nThis will be your name when you connect to and play in a server"));
+    pQuestionBox->SetButton(0, _("Cancel"));
+    pQuestionBox->SetButton(1, _("OK"));
+    pQuestionBox->SetEditbox(0, strNick)->SetMaxLength(MAX_PLAYER_NICK_LENGTH);
+    pQuestionBox->SetCallbackEdit(NewNicknameCallback);
+    pQuestionBox->Show();
 }
 
 bool CSettings::OnShowAdvancedSettingDescription(CGUIElement* pElement)

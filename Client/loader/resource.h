@@ -4,6 +4,7 @@
 //
 #define IDB_BITMAP1                 105
 #define IDB_BITMAP2                 106
+#define IDR_GENESIS_LOGO            107 // [PROJECT: GENESIS]
 #define IDD_PROGRESS_DIALOG         111
 #define IDD_CRASHED_DIALOG          114
 #define IDD_D3DDLL_DIALOG           115

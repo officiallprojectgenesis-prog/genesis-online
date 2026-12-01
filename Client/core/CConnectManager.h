@@ -25,6 +25,8 @@ public:
                  bool bUseWebConnectionUi = false);
     bool Reconnect(const char* szHost, unsigned short usPort, const char* szPassword, bool bSave = true);
     bool ValidateConnectionTarget(const char* szHost, unsigned short usPort, in_addr* pResolvedAddress = nullptr) const;
+    // [PROJECT: GENESIS] Single-server hard-lock check
+    static bool IsAllowedGenesisTarget(const char* szHost, unsigned short usPort, in_addr* pOutResolvedAddress = nullptr);
 
     bool Abort();
     bool CancelWebConnection();

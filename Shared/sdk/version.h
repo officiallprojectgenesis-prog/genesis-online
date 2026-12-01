@@ -60,10 +60,12 @@
     #define MTA_DM_VERSIONSTRING QUOTE_DEFINE(MTASA_VERSION_MAJOR) "." QUOTE_DEFINE(MTASA_VERSION_MINOR) "." QUOTE_DEFINE(MTASA_VERSION_MAINTENANCE)
 #endif
 
+#include "GenesisConfig.h" // [PROJECT: GENESIS]
+
 #ifdef MTA_CLIENT
-    #define MTA_DM_FULL_STRING "Project Genesis Client"
+    #define MTA_DM_FULL_STRING GENESIS_CLIENT_FULL_STRING // [PROJECT: GENESIS]
 #else
-    #define MTA_DM_FULL_STRING "Project Genesis Server"
+    #define MTA_DM_FULL_STRING GENESIS_SERVER_FULL_STRING // [PROJECT: GENESIS]
 #endif
 
 // MTA_MAETRO is defined in premake5.lua

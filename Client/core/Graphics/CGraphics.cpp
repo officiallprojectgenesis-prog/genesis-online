@@ -2566,13 +2566,6 @@ void CGraphics::DrawConnectionLoadingScreen()
     if ((g_pCore->GetConsole() && g_pCore->GetConsole()->IsVisible()) || g_pCore->IsMenuVisible() || g_pCore->HasNativeMessageBox())
         return;
 
-    // If mouse cursor is visible (e.g. login dialog or prompt is open), dismiss immediately
-    if (g_pCore->GetGUI() && g_pCore->GetGUI()->IsCursorEnabled())
-    {
-        EndConnectionLoading();
-        return;
-    }
-
     // Hard safety timeout: auto-dismiss after 4.5 seconds so player is never trapped
     if (m_ConnectionLoadingTotalTimer.Get() >= 4500)
     {

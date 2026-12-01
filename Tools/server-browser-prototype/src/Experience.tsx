@@ -4,6 +4,7 @@ import { MainMenu } from './MainMenu'
 import { ConnectModals, NativeMessageModal } from './components/Modals'
 import { useMenuBridge } from './menuBridge'
 
+// [PROJECT: GENESIS] Server Browser route removed; only Main Menu and Settings remain.
 const loadSettings = () => import('./Settings').then(({ Settings }) => ({ default: Settings }))
 const Settings = lazy(loadSettings)
 
@@ -14,11 +15,6 @@ function viewFromLocation(): View {
   return 'main-menu'
 }
 
-/**
- * Keeps the prototype's screens behind a deliberately tiny router. The native
- * client can replace this boundary with its CEF navigation without coupling
- * the main menu to the server browser store.
- */
 export function Experience() {
   const [view, setView] = useState<View>(viewFromLocation)
   const menu = useMenuBridge()
@@ -30,9 +26,6 @@ export function Experience() {
   }, [])
 
   useEffect(() => {
-    // Keep Settings out of the first paint, then warm its small JS/CSS chunk
-    // immediately afterwards. Waiting for an idle callback was observable on
-    // busy game frames and made the first visit feel slower than later visits.
     let secondFrame: number | undefined
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => { void loadSettings() })
@@ -50,33 +43,21 @@ export function Experience() {
           <Settings onClose={() => { window.location.hash = '' }} />
         </Suspense>
       ) : (
-          <MainMenu
-            buildNumber={menu.state.buildNumber}
-            inGame={menu.state.inGame}
-            identity={menu.state.identity}
-            featuredServer={null}
-            locale={menu.state.locale}
-            languages={menu.state.languages}
-            onBrowseServers={() => menu.command('menu:quickConnect')}
-            onResume={() => menu.command('menu:resume')}
-            onDisconnect={() => menu.command('menu:disconnect')}
-            onQuickConnect={() => menu.command('menu:quickConnect')}
-            onMapEditor={() => menu.command('menu:mapEditor')}
-            onSettings={() => menu.command('menu:settings', () => { window.location.hash = '/settings' })}
-            onAbout={() => menu.command('menu:about')}
-            onUpdates={() => {}}
-            onIdentity={() => {}}
-            onPlayFeatured={() => menu.command('menu:quickConnect')}
-            onLanguage={menu.setLanguage}
-            onQuit={() => menu.command('menu:quit', () => window.close())}
-          />
-        )}
+        <MainMenu
+          buildNumber={menu.state.buildNumber}
+          inGame={menu.state.inGame}
+          onResume={() => menu.command('menu:resume')}
+          onDisconnect={() => menu.command('menu:disconnect')}
+          onQuickConnect={() => menu.command('menu:quickConnect')}
+          onSettings={() => menu.command('menu:settings', () => { window.location.hash = '/settings' })}
+          onQuit={() => menu.command('menu:quit', () => window.close())}
+        />
+      )}
       <ConnectModals
         connect={menu.state.connect}
         onSubmitPassword={menu.submitConnectionPassword}
         onRetry={menu.retryConnection}
         onDismiss={menu.dismissConnection}
-        onLinkIdentity={() => menu.dismissConnection()}
       />
       <NativeMessageModal dialog={menu.state.dialog} onRespond={menu.respondToDialog} />
     </I18nProvider>

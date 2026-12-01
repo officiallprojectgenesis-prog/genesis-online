@@ -164,7 +164,8 @@ void CLocalGUI::CreateWindows(bool bGameIsAlreadyLoaded)
     CVector2D ScreenSize = pGUI->GetResolution();
     // Public releases assign MTASA_VERSION_BUILD from Neon's sequential release
     // identity, so this label matches the signed update manifest and web shell.
-    SString strText = SString("San Andreas Online - Build %u", MTASA_VERSION_BUILD);
+    // [PROJECT: GENESIS]
+    SString strText = SString("Project : Genesis - Build %u", MTASA_VERSION_BUILD);
     if (_NETCODE_VERSION_BRANCH_ID != 0x04)
         strText += SString(" (%X)", _NETCODE_VERSION_BRANCH_ID);
     m_pLabelVersionTag = reinterpret_cast<CGUILabel*>(pGUI->CreateLabel(strText));

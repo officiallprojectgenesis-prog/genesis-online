@@ -376,12 +376,34 @@ CCore::CCore()
     assert(strcoll("a", "B") > 0);
 
     // Parse the command line
-    const char* pszNoValOptions[] = {"window", MultiClient::OPTION_NAME, NULL};
+    const char* pszNoValOptions[] = {"window", "autoconnect", MultiClient::OPTION_NAME, NULL};
     ParseCommandLine(m_CommandLineOptions, m_szCommandLineArgs, pszNoValOptions);
 
     // Load our settings and localization as early as possible
     CreateXML();
     ApplyCoreInitSettings();
+
+    // [PROJECT: GENESIS] Accept player nickname from external launcher CLI (-nick / --nick / -n)
+    {
+        const char* szCliNick = GetCommandLineOption("nick");
+        if (!szCliNick || !szCliNick[0])
+            szCliNick = GetCommandLineOption("n");
+        if (szCliNick && szCliNick[0])
+        {
+            std::string strCliNick(szCliNick);
+            if (strCliNick.length() > MAX_PLAYER_NICK_LENGTH)
+                strCliNick.resize(MAX_PLAYER_NICK_LENGTH);
+            CVARS_SET("nick", strCliNick);
+        }
+        else
+        {
+            std::string strExistingNick;
+            CVARS_GET("nick", strExistingNick);
+            if (strExistingNick.empty())
+                CVARS_SET("nick", "GenesisPlayer");
+        }
+        CVARS_SET("allow_discord_rpc", true);
+    }
     g_pLocalization = new CLocalization;
 
     // Create a logger instance.
@@ -2039,25 +2061,22 @@ void CCore::SetConnected(bool bConnected)
     m_pLocalGUI->GetMainMenu()->SetIsIngame(bConnected);
     UpdateIsWindowMinimized();  // Force update of stuff
 
-    if (g_pCore->GetCVars()->GetValue("allow_discord_rpc", true))
+    // [PROJECT: GENESIS] Discord Rich Presence is forced active at all times
+    CVARS_SET("allow_discord_rpc", true);
+    if (const auto discord = g_pCore->GetDiscord())
     {
-        const auto discord = g_pCore->GetDiscord();
-        if (discord)
-        {
-            if (!discord->IsDiscordRPCEnabled())
-                discord->SetDiscordRPCEnabled(true);
+        if (!discord->IsDiscordRPCEnabled())
+            discord->SetDiscordRPCEnabled(true);
 
-            std::string strNick = "Player";
-            g_pCore->GetCVars()->Get("nick", strNick);
+        std::string strNick;
+        CVARS_GET("nick", strNick);
+        if (strNick.empty())
+            strNick = "GenesisPlayer";
 
-            discord->SetPresenceState(bConnected ? "Playing Project Genesis" : "Main menu", false);
-            discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
-
-            if (bConnected)
-                discord->SetPresenceStartTimestamp(time(nullptr));
-            else
-                discord->SetPresenceStartTimestamp(0);
-        }
+        discord->SetAssetLargeData(GENESIS_DISCORD_LARGE_IMAGE, GENESIS_DISCORD_LARGE_TEXT);
+        discord->SetPresenceDetails(GENESIS_BRAND_NAME, false);
+        discord->SetPresenceState(bConnected ? SString("Playing as %s", strNick.c_str()).c_str() : SString("Main Menu (%s)", strNick.c_str()).c_str(), false);
+        discord->SetPresenceStartTimestamp(time(nullptr));
     }
 }
 
@@ -2838,18 +2857,6 @@ void CCore::DoPostFramePulse()
         {
             m_isNetworkReady = true;
 
-            // Project Genesis: Allow third-party launcher to pass nickname via -n <nick> or --nick <nick>
-            if (const char* szNickOpt = GetCommandLineOption("n"))
-            {
-                if (IsValidNick(szNickOpt))
-                    CVARS_SET("nick", szNickOpt);
-            }
-            else if (const char* szNickOptLong = GetCommandLineOption("nick"))
-            {
-                if (IsValidNick(szNickOptLong))
-                    CVARS_SET("nick", szNickOptLong);
-            }
-
             // Normalize the Neon-only browser scheme before using the existing
             // MTA connection parser. This keeps the network command and its
             // validation identical for browser and in-client connections.
@@ -2865,16 +2872,24 @@ void CCore::DoPostFramePulse()
             }
             else
             {
-                // We want to load a mod?
-                const char* szOptionValue;
-                if (szOptionValue = GetCommandLineOption("c"))
+                // [PROJECT: GENESIS] Direct launch via -c or -autoconnect
+                const char* szOptionValue = GetCommandLineOption("c");
+                if (szOptionValue)
                 {
                     CCommandFuncs::Connect(szOptionValue);
+                }
+                else if (GetCommandLineOption("autoconnect") != nullptr)
+                {
+                    std::string strNick;
+                    CVARS_GET("nick", strNick);
+                    if (strNick.empty())
+                        strNick = "GenesisPlayer";
+                    GetConnectManager()->Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, strNick.c_str(), "", false, true);
                 }
             }
         }
 
-        // Project Genesis: Disable first-run nickname prompt (nickname is managed by launcher)
+        // [PROJECT: GENESIS] First-launch nickname prompt is permanently disabled
         m_requestNewNickname = false;
     }
 

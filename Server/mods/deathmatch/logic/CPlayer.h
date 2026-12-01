@@ -97,6 +97,9 @@ public:
     unsigned short     GetBitStreamVersion() { return m_usBitStreamVersion; };
     void               SetBitStreamVersion(unsigned short usBitStreamVersion) { m_usBitStreamVersion = usBitStreamVersion; };
     bool               CanBitStream(eBitStreamVersion query) { return static_cast<eBitStreamVersion>(m_usBitStreamVersion) >= query; }
+    // [PROJECT: GENESIS] Mobile Neon (0x0030) client session tagging
+    bool               IsMobileClient() const { return m_bIsMobileClient; }
+    void               SetMobileClient(bool bIsMobile) { m_bIsMobileClient = bIsMobile; }
     void               SetPlayerVersion(const CMtaVersion& strPlayerVersion);
     const CMtaVersion& GetPlayerVersion() { return m_strPlayerVersion; };
     bool               ShouldIgnoreMinClientVersionChecks();
@@ -369,6 +372,7 @@ private:
     int            m_iGameVersion;
     unsigned short m_usMTAVersion;
     unsigned short m_usBitStreamVersion;
+    bool           m_bIsMobileClient{false}; // [PROJECT: GENESIS]
     CMtaVersion    m_strPlayerVersion;
     bool           m_bIsMuted;
     bool           m_bIsLeavingServer;

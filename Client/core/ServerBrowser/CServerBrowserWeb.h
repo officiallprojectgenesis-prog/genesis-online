@@ -160,6 +160,8 @@ private:
     std::string                          m_lastSettingsState;
     int                                  m_lastInGameContext{-1};
     std::string                          m_lastIdentitySignature;
+    CElapsedTime                         m_startupTimer;
+    CElapsedTime                         m_visualReadyTimer;
 
     static CServerBrowserWeb* ms_instance;
 };

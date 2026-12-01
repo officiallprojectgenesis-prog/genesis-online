@@ -11,6 +11,8 @@
 
 #include "StdInc.h"
 #include "CGame.h"
+#include "CPacketLogger.h" // [PROJECT: GENESIS]
+#include "CMobileNetServer.h" // [PROJECT: GENESIS]
 
 #ifdef WIN32
     #include <ws2tcpip.h>
@@ -531,6 +533,7 @@ void CGame::DoPulse()
 
     // Pulse the net interface
     CLOCK_CALL1(g_pNetServer->DoPulse(););
+    CMobileNetServer::DoPulse(); // [PROJECT: GENESIS]
 
     if (m_pLanBroadcast)
     {
@@ -1136,6 +1139,9 @@ bool CGame::Start(int iArgumentCount, char* szArguments[])
         return false;
     }
 
+    // [PROJECT: GENESIS] Start open-source Mobile Neon UDP transport on serverport + 2 (30123)
+    CMobileNetServer::Start(static_cast<unsigned short>(usServerPort + 2));
+
     // Load the banlist
     m_pBanManager->LoadBanList();
 
@@ -1253,6 +1259,7 @@ void CGame::Stop()
     CLogger::LogPrint("Server stopped!\n");
 
     // Stop our network
+    CMobileNetServer::Stop(); // [PROJECT: GENESIS]
     g_pNetServer->StopNetwork();
 
     // Unregister our packethandler
@@ -1277,6 +1284,9 @@ void CGame::StartOpenPortsTest()
 
 bool CGame::StaticProcessPacket(unsigned char ucPacketID, const NetServerPlayerID& Socket, NetBitStreamInterface* pBitStream, SNetExtraInfo* pNetExtraInfo)
 {
+    // [PROJECT: GENESIS] Log incoming packets when packetlog is enabled
+    CPacketLogger::LogPacket("IN", ucPacketID, Socket, pBitStream, false);
+
     // Is it a join packet? Pass it to the handler immediately
     if (ucPacketID == PACKET_ID_PLAYER_JOIN)
     {
@@ -1298,6 +1308,25 @@ bool CGame::StaticProcessPacket(unsigned char ucPacketID, const NetServerPlayerI
         return true;
     }
 
+    // [PROJECT: GENESIS] Mobile Neon (Genesis-Android) sends join data inside
+    // PACKET_ID_MTA_RESERVED_13 (19) with a 667-byte zero pad before the
+    // CPlayerJoinDataPacket payload. Restrict strictly to mobile sockets so PC
+    // clients always use standard PACKET_ID_PLAYER_JOINDATA (4).
+    if (ucPacketID == PACKET_ID_MTA_RESERVED_13 && CMobileNetServer::IsMobileSocket(Socket) && pBitStream &&
+        pBitStream->GetNumberOfUnreadBits() >= 667 * 8)
+    {
+        pBitStream->SetReadOffsetAsBits(pBitStream->GetReadOffsetAsBits() + 667 * 8);
+        CPlayerJoinDataPacket JoinDataPacket;
+        JoinDataPacket.SetSourceSocket(Socket);
+        if (JoinDataPacket.Read(*pBitStream))
+        {
+            JoinDataPacket.SetBitStreamVersion(0x0030);
+            JoinDataPacket.SetPlayerVersion("1.7.0-9.29999.0-Mobile");
+            g_pGame->Packet_PlayerJoinData(JoinDataPacket);
+            return true;
+        }
+    }
+
     // Translate the packet
     CPacket* pPacket = g_pGame->m_pPacketTranslator->Translate(Socket, static_cast<ePacketID>(ucPacketID), *pBitStream, pNetExtraInfo);
     if (pPacket)
@@ -1307,8 +1336,13 @@ bool CGame::StaticProcessPacket(unsigned char ucPacketID, const NetServerPlayerI
 
         // Destroy the packet and return whether it could handle it or not
         delete pPacket;
+        if (!bHandled)
+            CPacketLogger::LogPacket("IN", ucPacketID, Socket, pBitStream, true);
         return bHandled;
     }
+
+    // [PROJECT: GENESIS] Log unhandled packet with hex payload summary
+    CPacketLogger::LogPacket("IN", ucPacketID, Socket, pBitStream, true);
 
     // Failed to handle it
     return false;
@@ -1770,7 +1804,10 @@ void CGame::QuitPlayer(CPlayer& Player, CClient::eQuitReasons Reason, bool bSayI
     }
 
     // Tell net module connection version info will no longer be required
-    g_pNetServer->ClearClientBitStreamVersion(Player.GetSocket());
+    if (CMobileNetServer::IsMobileSocket(Player.GetSocket()))
+        CMobileNetServer::Kick(Player.GetSocket());
+    else
+        g_pNetServer->ClearClientBitStreamVersion(Player.GetSocket());
 
     // Remove from any latent transfers
     GetLatentTransferManager()->RemoveRemote(Player.GetSocket());
@@ -1980,7 +2017,11 @@ void CGame::Packet_PlayerJoin(const NetServerPlayerID& Source)
             pBitStream->WriteString(m_pMainConfig->GetNeonAuthServerId());
 
         // Send and destroy the bitstream
-        g_pNetServer->SendPacket(PACKET_ID_MOD_NAME, Source, pBitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
+        CPacketLogger::LogPacket("OUT", PACKET_ID_MOD_NAME, Source, pBitStream, false); // [PROJECT: GENESIS]
+        if (CMobileNetServer::IsMobileSocket(Source))
+            CMobileNetServer::SendPacket(PACKET_ID_MOD_NAME, Source, pBitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
+        else
+            g_pNetServer->SendPacket(PACKET_ID_MOD_NAME, Source, pBitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
         g_pNetServer->DeallocateNetServerBitStream(pBitStream);
     }
 }
@@ -2058,20 +2099,33 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
             return DisconnectPlayer(this, *pPlayer, CPlayerDisconnectedPacket::ELEMENT_FAILURE);
         }
 
+        // [PROJECT: GENESIS] Detect Mobile Neon (0x0030) vs Desktop PC client
+        const bool bMobileSock = CMobileNetServer::IsMobileSocket(Packet.GetSourceSocket());
+        const bool isMobileClient = bMobileSock ||
+                                    (Packet.GetBitStreamVersion() <= 0x0030) ||
+                                    (Packet.GetPlayerVersion().find("Android") != std::string::npos) ||
+                                    (Packet.GetPlayerVersion().find("Mobile") != std::string::npos);
+        pPlayer->SetMobileClient(isMobileClient);
+        CLogger::LogPrintf("CONNECT: %s detected as %s (BitStream: 0x%04X, NetVer: 0x%04X)\n", szNick, isMobileClient ? "MOBILE" : "PC",
+                           Packet.GetBitStreamVersion(), Packet.GetNetVersion());
+
         // The distributed net modules cap their effective bitstream at 0x3D,
         // so the exact DM netcode epoch is the compatibility boundary for the
         // generic-set and 48-bit low-precision-position wire changes. Reject a
         // previous-epoch peer before its bitstream version reaches net.dll.
-        if (Packet.GetNetVersion() != MTA_DM_NETCODE_VERSION)
+        if (!isMobileClient && Packet.GetNetVersion() != MTA_DM_NETCODE_VERSION)
         {
             CLogger::LogPrintf("CONNECT: %s failed to connect (Bad version; client: %X, server: %X)\n", szNick, Packet.GetNetVersion(), MTA_DM_NETCODE_VERSION);
             return DisconnectPlayer(this, *pPlayer, "This server requires the current San Andreas Online network protocol.");
         }
 
         // Set the bitstream version number for this connection
-        pPlayer->SetBitStreamVersion(Packet.GetBitStreamVersion());
-        g_pNetServer->SetClientBitStreamVersion(Packet.GetSourceSocket(), Packet.GetBitStreamVersion());
-        if (m_pResourceManager->RequiresNativeWorldV3SetStartupCapability() && !pPlayer->CanBitStream(eBitStreamVersion::NativeWorldStaticWorldV3GenericSet))
+        const unsigned short effectiveBitStream = (isMobileClient || bMobileSock) ? 0x0030 : Packet.GetBitStreamVersion();
+        pPlayer->SetBitStreamVersion(effectiveBitStream);
+        if (!bMobileSock)
+            g_pNetServer->SetClientBitStreamVersion(Packet.GetSourceSocket(), effectiveBitStream);
+        if (!isMobileClient && m_pResourceManager->RequiresNativeWorldV3SetStartupCapability() &&
+            !pPlayer->CanBitStream(eBitStreamVersion::NativeWorldStaticWorldV3GenericSet))
         {
             CLogger::LogPrintf("CONNECT: %s refused (client lacks generic static-world-v3-set capability)\n", szNick);
             return DisconnectPlayer(this, *pPlayer, "This server requires generic native static-world-v3-set support.");
@@ -2086,7 +2140,10 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
             SFixedString<32> strSerialTemp;
             SFixedString<64> strExtraTemp;
             SFixedString<32> strPlayerVersionTemp;
-            g_pNetServer->GetClientSerialAndVersion(p, strSerialTemp, strExtraTemp, strPlayerVersionTemp);
+            if (CMobileNetServer::IsMobileSocket(p))
+                CMobileNetServer::GetClientSerialAndVersion(p, strSerialTemp, strExtraTemp, strPlayerVersionTemp);
+            else
+                g_pNetServer->GetClientSerialAndVersion(p, strSerialTemp, strExtraTemp, strPlayerVersionTemp);
             strSerial = SStringX(strSerialTemp);
             strExtra = SStringX(strExtraTemp);
             strPlayerVersion = SStringX(strPlayerVersionTemp);
@@ -2104,16 +2161,31 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
         SString strIP = pPlayer->GetSourceIP();
         SString strIPAndSerial("IP: %s  Serial: %s  Version: %s", strIP.c_str(), strSerial.c_str(), strPlayerVersion.c_str());
 
-        // Prevent player from connecting if serial is invalid
+        // Prevent player from connecting if serial is invalid (bypassed/fallback for Mobile Neon clients)
         const std::regex serialRegex("^[A-F0-9]{32}$");
         if (!std::regex_match(strSerial, serialRegex))
         {
-            // Tell the console
-            CLogger::LogPrintf("CONNECT: %s failed to connect (Invalid serial) (%s)\n", szNick, strIPAndSerial.c_str());
+            if (isMobileClient)
+            {
+                // [PROJECT: GENESIS] Generate deterministic 32-hex serial for Mobile Neon clients without desktop net.dll AC
+                CMD5Hasher md5;
+                MD5        digest{};
+                SString    seed("GENESIS_MOBILE_%s_%s", strIP.c_str(), szNick);
+                md5.Calculate(seed.c_str(), seed.length(), digest);
+                char szHex[33]{};
+                CMD5Hasher::ConvertToHex(digest, szHex);
+                strSerial = szHex;
+                strIPAndSerial = SString("IP: %s  Serial: %s  Version: %s [MOBILE]", strIP.c_str(), strSerial.c_str(), strPlayerVersion.c_str());
+            }
+            else
+            {
+                // Tell the console
+                CLogger::LogPrintf("CONNECT: %s failed to connect (Invalid serial) (%s)\n", szNick, strIPAndSerial.c_str());
 
-            // Tell the player the problem
-            DisconnectPlayer(this, *pPlayer, CPlayerDisconnectedPacket::SERIAL_VERIFICATION);
-            return;
+                // Tell the player the problem
+                DisconnectPlayer(this, *pPlayer, CPlayerDisconnectedPacket::SERIAL_VERIFICATION);
+                return;
+            }
         }
 
         // Check if another player is using the same serial
@@ -2163,7 +2235,7 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
             if (pTempPlayer == NULL)
             {
                 // Correct version?
-                if (Packet.GetNetVersion() == MTA_DM_NETCODE_VERSION)
+                if (isMobileClient || Packet.GetNetVersion() == MTA_DM_NETCODE_VERSION)
                 {
                     // If the password is valid
                     if (bPasswordIsValid)
@@ -2179,8 +2251,8 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
                             pPlayer->SetSerial(strExtra, 1);
                             pPlayer->SetPlayerVersion(strPlayerVersion);
 
-                            // Check if client must update
-                            if (IsBelowMinimumClient(pPlayer->GetPlayerVersion()) && !pPlayer->ShouldIgnoreMinClientVersionChecks())
+                            // Check if client must update (skip desktop minclientversion enforcement for Mobile Neon)
+                            if (!isMobileClient && IsBelowMinimumClient(pPlayer->GetPlayerVersion()) && !pPlayer->ShouldIgnoreMinClientVersionChecks())
                             {
                                 // Tell the console
                                 CLogger::LogPrintf("CONNECT: %s failed to connect (Client version is below minimum) (%s)\n", szNick, strIPAndSerial.c_str());
@@ -2192,7 +2264,7 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
                             }
 
                             // Check if client should optionally update
-                            if (Packet.IsOptionalUpdateInfoRequired() && IsBelowRecommendedClient(pPlayer->GetPlayerVersion()) &&
+                            if (!isMobileClient && Packet.IsOptionalUpdateInfoRequired() && IsBelowRecommendedClient(pPlayer->GetPlayerVersion()) &&
                                 !pPlayer->ShouldIgnoreMinClientVersionChecks())
                             {
                                 // Tell the console
@@ -2370,10 +2442,18 @@ void CGame::RefusePendingConnection(const NetServerPlayerID& source, const char*
     if (bitStream)
     {
         if (packet.Write(*bitStream))
-            g_pNetServer->SendPacket(packet.GetPacketID(), source, bitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
+        {
+            if (CMobileNetServer::IsMobileSocket(source))
+                CMobileNetServer::SendPacket(packet.GetPacketID(), source, bitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
+            else
+                g_pNetServer->SendPacket(packet.GetPacketID(), source, bitStream, false, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
+        }
         g_pNetServer->DeallocateNetServerBitStream(bitStream);
     }
-    g_pNetServer->Kick(source);
+    if (CMobileNetServer::IsMobileSocket(source))
+        CMobileNetServer::Kick(source);
+    else
+        g_pNetServer->Kick(source);
 }
 
 void CGame::Packet_PedWasted(CPedWastedPacket& Packet)
@@ -4495,6 +4575,10 @@ void CGame::Packet_PlayerTransgression(CPlayerTransgressionPacket& Packet)
     CPlayer* pPlayer = Packet.GetSourcePlayer();
     if (pPlayer)
     {
+        // [PROJECT: GENESIS] Bypass desktop proprietary AC kicks for Mobile Neon clients
+        if (pPlayer->IsMobileClient())
+            return;
+
         // If ac# not disabled on this server, do a kick
         if (!g_pGame->GetConfig()->IsDisableAC(SString("%d", Packet.m_uiLevel)))
         {
@@ -5131,6 +5215,12 @@ bool CGame::SendPacket(unsigned char ucPacketID, const NetServerPlayerID& player
             pBitStream->ResetReadPointer();
             CPerfStatRPCPacketUsage::GetSingleton()->UpdatePacketUsageOut(ucRpcId, pBitStream->GetNumberOfBytesUsed());
         }
+        // [PROJECT: GENESIS] Log outgoing packets when packetlog is enabled
+        CPacketLogger::LogPacket("OUT", ucPacketID, playerID, pBitStream, false);
+        if (CMobileNetServer::IsMobileSocket(playerID))
+            return CMobileNetServer::SendPacket(ucPacketID, playerID, pBitStream, bBroadcast, packetPriority, packetReliability);
+        if (bBroadcast)
+            CMobileNetServer::SendPacket(ucPacketID, playerID, pBitStream, true, packetPriority, packetReliability);
         return g_pNetServer->SendPacket(ucPacketID, playerID, pBitStream, bBroadcast, packetPriority, packetReliability, packetOrdering);
     }
     else

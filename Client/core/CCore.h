@@ -46,8 +46,9 @@ class CDiscordInterface;
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 
-#define BLUE_VERSION_STRING   "Project Genesis v" MTA_DM_BUILDTAG_LONG
-#define BLUE_COPYRIGHT_STRING "Copyright (C) 2026 Project Genesis"
+// [PROJECT: GENESIS] White-label version & copyright strings
+#define BLUE_VERSION_STRING   "Project : Genesis v" MTA_DM_BUILDTAG_LONG
+#define BLUE_COPYRIGHT_STRING "Project : Genesis"
 
 // Configuration file path (relative to MTA install directory)
 #define MTA_CONFIG_PATH            "mta/config/coreconfig.xml"
@@ -292,8 +293,9 @@ public:
     std::map<std::string, std::string>& GetCommandLineOptions() { return m_CommandLineOptions; }
     const char*                         GetCommandLineOption(const char* szOption);
     const char*                         GetCommandLineArgs() { return m_szCommandLineArgs; }
-    void                                RequestNewNickOnStart() { m_requestNewNickname = true; }
-    bool                                WillRequestNewNickOnStart() { return m_requestNewNickname; }
+    // [PROJECT: GENESIS] First-launch nickname prompt disabled (controlled by external launcher)
+    void                                RequestNewNickOnStart() { m_requestNewNickname = false; }
+    bool                                WillRequestNewNickOnStart() { return false; }
     bool                                WasLaunchedWithConnectURI();
     void                                HandleCrashDumpEncryption();
 

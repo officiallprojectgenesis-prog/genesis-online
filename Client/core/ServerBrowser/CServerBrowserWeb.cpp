@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "GenesisConfig.h" // [PROJECT: GENESIS]
 #include <PublicServerHost.h>
 #include <game/MouseSensitivity.h>
 #include "../CDistantLightPreferences.h"
@@ -57,7 +58,7 @@ namespace
     constexpr char        WEB_ROOT[] = "MTA\\cef\\serverbrowser";
     // Set this to a registry server ID whenever Neon should promote a server
     // on the main menu again. An empty ID keeps the reusable card hidden.
-    constexpr char  FEATURED_SERVER_ID[] = "genesis";
+    constexpr char  FEATURED_SERVER_ID[] = "";
     constexpr float DISPLAY_CALIBRATION_MIN = 0.5f;
     constexpr float DISPLAY_CALIBRATION_MAX = 2.0f;
 
@@ -80,7 +81,7 @@ namespace
     // forcing its English art direction to copy old CEGUI wording verbatim.
     constexpr SWebTranslation WEB_TRANSLATIONS[] = {
         {"route.loadingServerBrowser", _td("Loading server browser"), _td("Loading server browser"), EWebTranslationDomain::Client},
-        {"aria.mainMenu", _td("Project Genesis main menu"), _td("Project Genesis main menu"), EWebTranslationDomain::Client},
+        {"aria.mainMenu", _td("Project : Genesis main menu"), _td("Project : Genesis main menu"), EWebTranslationDomain::Client},
         {"aria.mainNavigation", _td("Main navigation"), _td("Main navigation"), EWebTranslationDomain::Client},
         {"aria.chooseLanguage", _td("Choose language"), _td("Choose language"), EWebTranslationDomain::Client},
         {"aria.serverList", _td("Server list"), _td("Server list"), EWebTranslationDomain::Client},
@@ -88,19 +89,19 @@ namespace
         {"main.discordConnected", _td("Discord connected"), _td("Discord connected"), EWebTranslationDomain::Client},
         {"main.discordLink", _td("Link your Discord"), _td("Link your Discord"), EWebTranslationDomain::Client},
         {"main.discordSignOut", _td("Sign out"), _td("Sign out"), EWebTranslationDomain::Client},
-        {"main.featuredServer", _td("Project Genesis"), _td("Project Genesis"), EWebTranslationDomain::Client},
+        {"main.featuredServer", _td("SA:O featured"), _td("SA:O featured"), EWebTranslationDomain::Client},
         {"main.playFeatured", _td("Play now"), _td("Play now"), EWebTranslationDomain::Client},
         {"main.linkDiscordToPlay", _td("Link Discord to play"), _td("Link Discord to play"), EWebTranslationDomain::Client},
         {"main.resumeGame", _td("Resume game"), _td("Resume game"), EWebTranslationDomain::Client},
         {"main.browseServers", _td("Browse servers"), _td("Server browser"), EWebTranslationDomain::MainMenu},
         {"main.quickConnect", _td("Quick connect"), _td("Quick connect"), EWebTranslationDomain::MainMenu},
-        {"main.quickConnectCaption", _td("Connect to Project Genesis"), _td("Connect to Project Genesis"),
+        {"main.quickConnectCaption", _td("Join by IP, hostname or mtaneon:// link."), _td("Join by IP, hostname or mtaneon:// link."),
          EWebTranslationDomain::Client},
         {"main.mapEditor", _td("Map editor"), _td("Map editor"), EWebTranslationDomain::MainMenu},
         {"main.quitGame", _td("Quit game"), _td("Quit"), EWebTranslationDomain::MainMenu},
-        {"main.identity", _td("Genesis account"), _td("Genesis account"), EWebTranslationDomain::Client},
-        {"main.inGame", _td("Project Genesis — In game"), _td("Project Genesis — In game"), EWebTranslationDomain::Client},
-        {"main.preview", _td("Project Genesis — Preview"), _td("Project Genesis — Preview"), EWebTranslationDomain::Client},
+        {"main.identity", _td("SA:O account"), _td("SA:O account"), EWebTranslationDomain::Client},
+        {"main.inGame", _td("Project : Genesis — In game"), _td("Project : Genesis — In game"), EWebTranslationDomain::Client},
+        {"main.preview", _td("Project : Genesis — Preview"), _td("Project : Genesis — Preview"), EWebTranslationDomain::Client},
         {"common.settings", _td("Settings"), _td("Settings"), EWebTranslationDomain::MainMenu},
         {"common.disconnect", _td("Disconnect"), _td("Disconnect"), EWebTranslationDomain::MainMenu},
         {"common.about", _td("About"), _td("About"), EWebTranslationDomain::MainMenu},
@@ -118,7 +119,7 @@ namespace
         {"common.ping", _td("Ping"), _td("Ping"), EWebTranslationDomain::Client},
         {"common.mode", _td("Mode"), _td("Gamemode"), EWebTranslationDomain::Client},
         {"common.navigate", _td("Navigate"), _td("Navigate"), EWebTranslationDomain::Client},
-        {"source.neon", _td("Genesis servers"), _td("Genesis servers"), EWebTranslationDomain::Client},
+        {"source.neon", _td("SA:O servers"), _td("SA:O servers"), EWebTranslationDomain::Client},
         {"source.local", _td("Local"), _td("Local"), EWebTranslationDomain::Client},
         {"source.favourites", _td("Favourites"), _td("Favourites"), EWebTranslationDomain::Client},
         {"source.recent", _td("Recent"), _td("Recent"), EWebTranslationDomain::Client},
@@ -145,7 +146,7 @@ namespace
         {"server.addFavourite", _td("Add to favourites"), _td("Add Favorite"), EWebTranslationDomain::Client},
         {"server.playersUnverified", _td("Player count not verified"), _td("Player count not verified"), EWebTranslationDomain::Client},
         {"server.offline", _td("Offline"), _td("Offline"), EWebTranslationDomain::Client},
-        {"server.featured", _td("Project Genesis"), _td("Project Genesis"), EWebTranslationDomain::Client},
+        {"server.featured", _td("SA:O featured"), _td("SA:O featured"), EWebTranslationDomain::Client},
         {"details.selectServer", _td("Select a server to view details."), _td("Select a server to view details."), EWebTranslationDomain::Client},
         {"details.selectedDestination", _td("Selected server"), _td("Selected server"), EWebTranslationDomain::Client},
         {"details.copyAddress", _td("Copy {address}"), _td("Copy {address}"), EWebTranslationDomain::Client},
@@ -498,38 +499,8 @@ public:
             http->CancelDownload(this, StaticArtworkDownloadFinished);
     }
 
-    void EnsureGenesisServer()
-    {
-        in_addr in{};
-        hostent* host = gethostbyname("projectgenesis.duckdns.org");
-        if (host && host->h_addr_list && host->h_addr_list[0])
-            memcpy(&in.s_addr, host->h_addr_list[0], sizeof(in.s_addr));
-        else
-            in.s_addr = inet_addr("127.0.0.1");
-
-        const std::string endpoint = SString("%s:%u", inet_ntoa(in), 33333);
-        if (!Contains(endpoint))
-        {
-            m_servers.AddUnique(in, 33333);
-
-            SNeonServerMetadata meta;
-            meta.publicHost = "projectgenesis.duckdns.org";
-            meta.serverId = "genesis";
-            meta.name = "Project Genesis";
-            meta.tagline = "Official Dedicated Server";
-            meta.description = "Official dedicated multiplayer server for Project Genesis. Fast connectivity, custom mechanics, and optimized gameplay.";
-            meta.accent = "#00ff7f";
-            meta.logoUrl = "./assets/genesis_logo.png";
-            meta.languages = {"ka", "en"};
-            m_metadata[endpoint] = meta;
-            m_changed = true;
-        }
-    }
-
     void Start(bool refreshStatuses)
     {
-        EnsureGenesisServer();
-
         if (m_started)
         {
             if (refreshStatuses && !m_refreshStatuses)
@@ -545,7 +516,6 @@ public:
         std::vector<char> cached;
         if (FileLoad(GetCachePath(), cached, static_cast<int>(MAX_REGISTRY_RESPONSE_BYTES)) && !cached.empty())
             ApplyManifest(cached.data(), cached.size());
-        EnsureGenesisServer();
         RefreshRemote();
     }
 
@@ -696,7 +666,6 @@ private:
             m_servers.AddUnique(parsed.address, parsed.port);
             m_metadata.emplace(parsed.endpoint, std::move(parsed.metadata));
         }
-        EnsureGenesisServer();
         RefreshArtworkPaths();
         // The main menu only needs the small trusted catalogue and its
         // artwork. Defer ASE status queries until the server browser opens so
@@ -2242,43 +2211,35 @@ private:
 
     void ApplyGameSettings()
     {
-        std::string currentNickname;
-        CVARS_GET("nick", currentNickname);
-        if (currentNickname != m_draft.gameNickname)
-        {
-            if (CModManager::GetSingleton().IsLoaded())
-                CCore::GetSingleton().GetCommands()->Execute("nick", m_draft.gameNickname.c_str());
-            else
-                CVARS_SET("nick", m_draft.gameNickname);
-        }
+        // [PROJECT: GENESIS] Nickname is controlled exclusively by external launcher; ignore web UI nick edits.
         CVARS_SET("save_server_passwords", m_draft.gameSavePasswords);
         if (!m_draft.gameSavePasswords)
             CLocalGUI::GetSingleton().GetMainMenu()->GetServerBrowser()->ClearServerPasswords();
-        CVARS_SET("auto_refresh_browser", m_draft.gameAutoRefreshBrowser);
+        CVARS_SET("auto_refresh_browser", false);
         CVARS_SET("allow_screen_upload", m_draft.gameAllowScreenUpload);
         CVARS_SET("allow_external_sounds", m_draft.gameAllowExternalSounds);
         CVARS_SET("always_show_transferbox", m_draft.gameAlwaysShowTransferBox);
         g_pCore->GetModManager()->TriggerCommand(mtasa::CMD_ALWAYS_SHOW_TRANSFERBOX, m_draft.gameAlwaysShowTransferBox);
+
+        // [PROJECT: GENESIS] Discord Rich Presence is forced ON at all times
         const bool discordShareChanged = CVARS_GET_VALUE<bool>("discord_rpc_share_data") != m_draft.gameDiscordShareData;
-        CVARS_SET("allow_discord_rpc", m_draft.gameDiscordRichPresence);
+        CVARS_SET("allow_discord_rpc", true);
         CVARS_SET("discord_rpc_share_data", m_draft.gameDiscordShareData);
         if (g_pCore->GetDiscord())
         {
-            // Consent is consulted when Discord supplies its user ID. Restart
-            // an already-enabled session when that consent changes so the
-            // stored identity immediately follows the new choice.
-            if (m_draft.gameDiscordRichPresence && discordShareChanged)
+            if (discordShareChanged)
                 g_pCore->GetDiscord()->SetDiscordRPCEnabled(false);
-            g_pCore->GetDiscord()->SetDiscordRPCEnabled(m_draft.gameDiscordRichPresence);
-            if (m_draft.gameDiscordRichPresence)
+            g_pCore->GetDiscord()->SetDiscordRPCEnabled(true);
             {
-                const char* state = _("Main menu");
-                if (g_pCore->IsConnected())
-                {
-                    state = _("In-game");
-                    g_pCore->GetDiscord()->SetPresenceDetails(g_pCore->GetLastConnectedServerName().c_str(), false);
-                }
-                g_pCore->GetDiscord()->SetPresenceState(state, false);
+                std::string strNick;
+                CVARS_GET("nick", strNick);
+                if (strNick.empty())
+                    strNick = "GenesisPlayer";
+                g_pCore->GetDiscord()->SetAssetLargeData(GENESIS_DISCORD_LARGE_IMAGE, GENESIS_DISCORD_LARGE_TEXT);
+                g_pCore->GetDiscord()->SetPresenceDetails(GENESIS_BRAND_NAME, false);
+                g_pCore->GetDiscord()->SetPresenceState(
+                    g_pCore->IsConnected() ? SString("Playing as %s", strNick.c_str()).c_str() : SString("Main Menu (%s)", strNick.c_str()).c_str(), false);
+                g_pCore->GetDiscord()->SetPresenceStartTimestamp(time(nullptr));
             }
         }
         CVARS_SET("allow_steam_client", m_draft.gameSteamStatus);
@@ -3694,29 +3655,33 @@ bool CServerBrowserWeb::CaptureSettingsInputMessage(UINT message, WPARAM wParam,
 
 bool CServerBrowserWeb::Initialise()
 {
+    // Prepare a native first frame before starting CEF. CefInitialize is
+    // synchronous and can take several seconds on a cold start; deferring it
+    // by two pulses lets this artwork reach the screen before that work blocks
+    // the render thread.
     if (!FileExists(CalcMTASAPath(PathJoin(WEB_ROOT, "index.html"))))
         return false;
 
-    m_loadscreenIndex = 1 + GetTickCount32() % 14;
-    const SString loadscreenPath = CalcMTASAPath(SString("MTA\\cgui\\images\\loadscreens\\loadsc%u.jpg", m_loadscreenIndex));
+    // [PROJECT: GENESIS] Use custom Genesis background artwork for the pre-CEF loading placeholder
+    m_loadscreenIndex = 1 + GetTickCount32() % 4;
+    SString loadscreenPath = CalcMTASAPath(SString("MTA\\cef\\serverbrowser\\backgrounds\\genesis_bg%u.jpg", m_loadscreenIndex));
+    if (!FileExists(loadscreenPath))
+        loadscreenPath = CalcMTASAPath(SString("MTA\\cgui\\images\\loadscreens\\loadsc%u.jpg", m_loadscreenIndex));
     m_loadingTexture = g_pCore->GetGraphics()->GetRenderItemManager()->CreateTexture(loadscreenPath, nullptr, false, -1, -1, RFORMAT_UNKNOWN, TADDRESS_CLAMP);
-    m_loadscreenWatchdog.Reset();
     if (!m_loadingTexture)
         return false;
+
+    m_startupTimer.Reset();
+    m_visualReadyTimer.Reset();
     return true;
 }
 
 void CServerBrowserWeb::DrawLoadingPlaceholder()
 {
-    // Auto-dismiss loading placeholder after 1.5s to ensure the player is never trapped
-    if (m_loadscreenWatchdog.Get() >= 1500)
-    {
-        m_visualReady = true;
-        if (m_widget)
-            m_widget->SetAlpha(1.0f);
-        return;
-    }
-
+    // During the initial offline launch CEF is intentionally warmed before
+    // the menu becomes visible. Draw the native shell in that short window as
+    // well, otherwise CefInitialize blocks presentation on a black GTA frame
+    // even though the placeholder texture was already prepared.
     const bool offlineStartup = !m_mainMenu.GetIsIngame() && !m_visualReady;
     if ((!m_visible && !offlineStartup) || m_visualReady || m_nativeDialogVisible || !m_loadingTexture || g_pCore->IsWindowMinimized())
         return;
@@ -3765,9 +3730,11 @@ void CServerBrowserWeb::DrawLoadingPlaceholder()
     const float barHeight = std::max(5.0f, 7.0f * uiScale);
     const float barX = (viewportWidth - barWidth) * 0.5f;
     const float barY = viewportHeight - 48.0f * uiScale;
-    graphics->DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xD8000000);
-    graphics->DrawRectangle(barX, barY, barWidth, barHeight, 0xB04A5A6B);
-    graphics->DrawRectangle(barX, barY, barWidth * progress, barHeight, 0xFFACCBF1);
+    // [PROJECT: GENESIS] Emerald & gold progress bar on dark vignette
+    graphics->DrawRectangle(0.0f, 0.0f, viewportWidth, viewportHeight, 0x88040806);
+    graphics->DrawRectangle(barX - 2.0f, barY - 2.0f, barWidth + 4.0f, barHeight + 4.0f, 0xE0060A08);
+    graphics->DrawRectangle(barX, barY, barWidth, barHeight, 0x9010281E);
+    graphics->DrawRectangle(barX, barY, barWidth * progress, barHeight, 0xFF10B981);
 }
 
 bool CServerBrowserWeb::InitialiseWebView()
@@ -3953,16 +3920,24 @@ bool CServerBrowserWeb::DoPulse()
         SetVisible(m_visible);
     }
 
-    // Watchdog: If 1.2s passed with webView active, reveal the widget so it never gets stuck on placeholder
-    if (m_webView && !m_visualReady && m_loadscreenWatchdog.Get() >= 1200)
+    if (!m_documentReady)
     {
+        if (m_startupTimer.Get() >= 8000)
+        {
+            WriteDebugEvent("CEF startup watchdog: document ready timed out, falling back to native CEGUI menu");
+            m_initialisationFailed = true;
+            return false;
+        }
+        return true;
+    }
+
+    if (!m_visualReady && m_visualReadyTimer.Get() >= 1500)
+    {
+        WriteDebugEvent("CEF startup watchdog: forcing visualReady after documentReady");
         m_visualReady = true;
         if (m_widget)
             m_widget->SetAlpha(1.0f);
     }
-
-    if (!m_documentReady)
-        return true;
 
     QueueIdentity(false);
     QueueMenuContext(false);
@@ -4084,9 +4059,7 @@ void CServerBrowserWeb::Events_OnDocumentReady(const SString& url)
         return;
 
     m_documentReady = true;
-    m_visualReady = true;
-    if (m_widget)
-        m_widget->SetAlpha(1.0f);
+    m_visualReadyTimer.Reset();
 }
 
 void CServerBrowserWeb::Events_OnLoadingFailed(const SString& url, int errorCode, const SString& errorDescription)
@@ -4153,31 +4126,28 @@ bool CServerBrowserWeb::Events_OnResourcePathCheck(SString& url)
 
 bool CServerBrowserWeb::Events_OnResourceFileCheck(const SString& path, CBuffer& outFileData)
 {
-    SString normalizedPath = path;
-    std::replace(normalizedPath.begin(), normalizedPath.end(), '/', '\\');
-
-    SString normalizedRoot = CalcMTASAPath(WEB_ROOT);
-    std::replace(normalizedRoot.begin(), normalizedRoot.end(), '/', '\\');
-
-    bool allowed = normalizedPath.ToLower().BeginsWith(normalizedRoot.ToLower());
+    const SString root = CalcMTASAPath(WEB_ROOT);
+    bool          allowed = path.BeginsWith(root);
     if (!allowed)
     {
         SString cacheRoot = GetRegistryArtworkCacheRoot();
         std::replace(cacheRoot.begin(), cacheRoot.end(), '/', '\\');
 
+        SString normalizedPath = path;
+        std::replace(normalizedPath.begin(), normalizedPath.end(), '/', '\\');
         const SString cachePrefix = cacheRoot + "\\";
-        if (normalizedPath.ToLower().BeginsWith(cachePrefix.ToLower()))
+        if (normalizedPath.BeginsWith(cachePrefix))
         {
             const SString fileName = normalizedPath.substr(cachePrefix.length());
             SString       expectedPath;
-            allowed = ResolveRegistryArtworkRequest("registry-assets/" + fileName, expectedPath);
+            allowed = ResolveRegistryArtworkRequest("registry-assets/" + fileName, expectedPath) && normalizedPath == expectedPath;
         }
     }
 
-    if (!allowed || !FileExists(normalizedPath))
+    if (!allowed || !FileExists(path))
         return false;
 
-    return outFileData.LoadFromFile(normalizedPath);
+    return outFileData.LoadFromFile(path);
 }
 
 void CServerBrowserWeb::Events_OnResourceBlocked(const SString&, const SString&, unsigned char)
@@ -4197,13 +4167,8 @@ void CServerBrowserWeb::Events_OnConsoleMessage(const std::string& message, cons
 
 void CServerBrowserWeb::StartQuickConnect()
 {
-    // The always-mounted menu shell owns the lightweight connection modal,
-    // so Quick Connect can remain immediate without loading server data or
-    // starting the lazy Server Browser scan. The flag is set before the
-    // attempt so even an immediate failure is shown by the web modal.
-    m_connectionUiActive = true;
-    if (!m_mainMenu.OnQuickConnectButtonClick(nullptr, true))
-        m_connectionUiActive = false;
+    // [PROJECT: GENESIS] Quick Connect always connects directly to projectgenesis.duckdns.org:30121
+    Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, "");
 }
 
 void CServerBrowserWeb::StaticQuickConnectAnswer(void* data, unsigned int button)
@@ -4429,32 +4394,30 @@ void CServerBrowserWeb::HandleServerBrowserEvent(const SString& eventName, const
 {
     if (eventName == "sb:ready")
     {
+        // [PROJECT: GENESIS] Server Browser is disabled; do not start ASE/remote server registry queries
         m_serverBrowserReady = true;
-        m_serverBrowserActive = true;
-        if (m_registry)
-            m_registry->Start(true);
+        m_serverBrowserActive = false;
         JsonPtr init = MakeObject();
         AddString(init.get(), "type", "init");
         AddString(init.get(), "version", g_pCore->GetProductVersion());
         AddString(init.get(), "source", GetSourceName(m_source));
         QueueEvent("server", ToJson(init.get()));
-        QueueFavourites();
-        // App::init selects and refreshes the source immediately afterwards.
-        // Waiting for it avoids an eager duplicate snapshot and scan.
     }
     else if (eventName == "sb:resume")
-        m_serverBrowserActive = true;
+        m_serverBrowserActive = false;
     else if (eventName == "sb:suspend")
     {
-        // The backend singleton survives route changes. Stop feeding its
-        // hidden store so Settings does not compete with an ASE scan.
         m_serverBrowserActive = false;
         m_serverEvents.clear();
     }
     else if (eventName == "sb:setSource" && arguments.size() == 1)
-        SelectSource(arguments[0], false);
+    {
+        // [PROJECT: GENESIS] Server Browser disabled
+    }
     else if (eventName == "sb:refresh")
-        RefreshCurrentSource();
+    {
+        // [PROJECT: GENESIS] Server Browser disabled
+    }
     else if (eventName == "sb:connect" && arguments.size() == 3)
         Connect(arguments[0], ParsePort(arguments[1]), arguments[2]);
     else if (eventName == "sb:cancelConnect")

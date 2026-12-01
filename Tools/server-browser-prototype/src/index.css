@@ -17,18 +17,18 @@
 }
 
 :root {
-  --black: #020704;
-  --paper: #ecfdf5;
-  --paper-dim: #a7f3d0;
-  --blue: #00ff7f;
-  --blue-muted: #10b981;
-  --cream: #a7f3d0;
-  --green: #10b981;
+  --black: #030403;
+  --paper: #f6f4ed;
+  --paper-dim: #d7d8d3;
+  --blue: #b6d4fb;
+  --blue-muted: #8ea3b4;
+  --cream: #f0d98d;
+  --green: #a8b89a;
   --danger: #d07970;
-  --surface: rgba(4, 18, 12, 0.9);
-  --surface-strong: rgba(2, 10, 6, 0.97);
-  --line: rgba(16, 185, 129, 0.24);
-  --line-strong: rgba(0, 255, 127, 0.65);
+  --surface: rgba(8, 10, 10, 0.88);
+  --surface-strong: rgba(7, 9, 9, 0.96);
+  --line: rgba(213, 218, 216, 0.2);
+  --line-strong: rgba(240, 217, 141, 0.56);
   --radius: 10px;
   --font-display: 'SA Pricedown', Impact, sans-serif;
   --font-menu: 'SA Bank Gothic', 'Arial Narrow', 'Noto Sans', Arial, sans-serif;
@@ -1860,4 +1860,414 @@ a:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* [PROJECT: GENESIS] Branded connection & loading screen + emerald/gold modal theme */
+.genesis-loadscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: #060a08;
+  overflow: hidden;
+}
+
+.genesis-loadscreen__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.36;
+  filter: saturate(1.1) contrast(1.05);
+  transform: scale(1.03);
+}
+
+.genesis-loadscreen__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.18), transparent 60%),
+    linear-gradient(180deg, rgba(6, 10, 8, 0.72) 0%, rgba(6, 10, 8, 0.94) 100%);
+}
+
+.genesis-loadscreen__card {
+  position: relative;
+  z-index: 2;
+  width: min(520px, 90vw);
+  padding: 36px 40px;
+  border-radius: 18px;
+  background: rgba(8, 14, 11, 0.86);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 40px rgba(16, 185, 129, 0.14);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.genesis-loadscreen__logo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 16px;
+  margin-bottom: 4px;
+}
+
+.genesis-loadscreen__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #d4af37;
+}
+
+.genesis-loadscreen__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #f0fdf4;
+  letter-spacing: 0.04em;
+}
+
+.genesis-loadscreen__dest {
+  justify-content: center;
+  color: #34d399;
+}
+
+.genesis-loadscreen__card .connecting__bar {
+  width: 100%;
+  height: 6px;
+  margin: 12px 0 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  overflow: hidden;
+}
+
+.genesis-loadscreen__card .connecting__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #d4af37);
+}
+
+.modal--connection,
+.modal--system,
+.modal {
+  border-radius: 14px;
+  border-color: rgba(16, 185, 129, 0.32);
+  border-left-color: #10b981;
+}
+
+.modal__btn--primary {
+  background: #10b981;
+  color: #04120c;
+  border-radius: 8px;
+}
+
+.modal__btn {
+  border-radius: 8px;
+}
+
+/* [PROJECT: GENESIS] Modern Typography, Emerald/Gold Tokens & Animated Loadscreen */
+:root {
+  --black: #050907;
+  --paper: #f0fdf4;
+  --paper-dim: #9caea5;
+  --blue: #34d399;
+  --blue-muted: #6ee7b7;
+  --cream: #d4af37;
+  --green: #10b981;
+  --danger: #ef4444;
+  --surface: rgba(8, 15, 12, 0.86);
+  --surface-strong: rgba(6, 11, 9, 0.96);
+  --line: rgba(16, 185, 129, 0.18);
+  --line-strong: rgba(212, 175, 55, 0.56);
+  --radius: 12px;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Bahnschrift', system-ui, sans-serif;
+  --font-menu: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-gothic: 'Segoe UI', system-ui, sans-serif;
+  --font-small: 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-ui);
+}
+
+@keyframes genesis-bg-drift {
+  0% { transform: scale(1.03); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1.03); }
+}
+
+@keyframes genesis-bar-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.genesis-loadscreen__bg {
+  opacity: 0.42;
+  animation: genesis-bg-drift 18s ease-in-out infinite;
+}
+
+.genesis-loadscreen__card {
+  width: min(560px, 92vw);
+  padding: 42px 46px 36px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(10, 20, 15, 0.9), rgba(5, 9, 7, 0.94));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.78),
+    0 0 48px rgba(16, 185, 129, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.genesis-loadscreen__kicker {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #34d399;
+}
+
+.genesis-loadscreen__title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f0fdf4;
+}
+
+.genesis-loadscreen__card .connecting__bar {
+  height: 7px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.genesis-loadscreen__card .connecting__bar span {
+  background: linear-gradient(90deg, #10b981, #34d399, #d4af37, #10b981);
+  background-size: 200% 100%;
+  animation: genesis-bar-shimmer 2s linear infinite;
+}
+
+/* [PROJECT: GENESIS] Zero-blur lightweight performance polish for Loadscreen */
+.genesis-loadscreen__bg {
+  animation: none;
+  transform: scale(1.02);
+  opacity: 0.36;
+}
+
+.genesis-loadscreen__card {
+  backdrop-filter: none;
+  background: rgba(7, 13, 10, 0.94);
+}
+
+/* [PROJECT: GENESIS] Full-Screen Cinematic Loadscreen (Image 2 Style, Lightweight) */
+.genesis-loadscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 4.5vh, 48px) clamp(36px, 5vw, 72px);
+}
+
+.genesis-loadscreen__bg {
+  opacity: 0.72;
+  transform: none;
+}
+
+.genesis-loadscreen__wash {
+  background:
+    linear-gradient(180deg, rgba(4, 9, 7, 0.58) 0%, rgba(4, 9, 7, 0.20) 42%, rgba(4, 9, 7, 0.92) 78%, rgba(4, 9, 7, 0.98) 100%);
+}
+
+.genesis-loadscreen__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.genesis-loadscreen__badge {
+  width: 62px;
+  height: 62px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(6, 12, 9, 0.85);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+}
+
+.genesis-loadscreen__badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.genesis-loadscreen__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.genesis-loadscreen__brand-sub {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.36em;
+  color: #d1dbd5;
+}
+
+.genesis-loadscreen__brand-main {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #10b981;
+}
+
+.genesis-loadscreen__brand-tag {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  color: #9caea5;
+}
+
+.genesis-loadscreen__bottom {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.genesis-loadscreen__status-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.genesis-loadscreen__kicker-text {
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-weight: 500;
+  color: #d1dbd5;
+  margin-bottom: 4px;
+}
+
+.genesis-loadscreen__headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.6vw, 50px);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  line-height: 1.05;
+}
+
+.genesis-loadscreen__headline span {
+  color: #10b981;
+}
+
+.genesis-loadscreen__sub {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #9caea5;
+  letter-spacing: 0.04em;
+}
+
+.genesis-loadscreen__cancel {
+  padding: 9px 18px;
+  border-radius: 8px;
+  background: rgba(10, 18, 14, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #d1dbd5;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: border-color 110ms ease, color 110ms ease;
+}
+
+.genesis-loadscreen__cancel:hover {
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.genesis-loadscreen__bar {
+  width: 100% !important;
+  height: 8px !important;
+  margin: 4px 0 !important;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12) !important;
+  overflow: hidden;
+}
+
+.genesis-loadscreen__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #059669, #10b981, #34d399) !important;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
+}
+
+.genesis-loadscreen__infobar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: rgba(5, 10, 8, 0.88);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+}
+
+.genesis-loadscreen__info-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.genesis-loadscreen__info-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #10b981;
+  color: #04120c;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.genesis-loadscreen__info-left p {
+  margin: 0;
+  font-size: 13px;
+  color: #c7d4cd;
+  line-height: 1.4;
+}
+
+.genesis-loadscreen__info-left strong {
+  color: #34d399;
+}
+
+.genesis-loadscreen__motto {
+  font-size: 15px;
+  font-weight: 700;
+  font-style: italic;
+  color: #e5efe9;
+  white-space: nowrap;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
 }

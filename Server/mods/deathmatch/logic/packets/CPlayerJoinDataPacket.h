@@ -31,7 +31,9 @@ public:
 
     unsigned short     GetMTAVersion() { return m_usMTAVersion; };
     unsigned short     GetBitStreamVersion() { return m_usBitStreamVersion; };
+    void               SetBitStreamVersion(unsigned short usBitStreamVersion) { m_usBitStreamVersion = usBitStreamVersion; };
     const CMtaVersion& GetPlayerVersion() { return m_strPlayerVersion; };
+    void               SetPlayerVersion(const char* szPlayerVersion) { m_strPlayerVersion = szPlayerVersion; };
 
     const char* GetNick() { return m_strNick; };
     void        SetNick(const char* szNick) { m_strNick.AssignLeft(szNick, MAX_PLAYER_NICK_LENGTH); };

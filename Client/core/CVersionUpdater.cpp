@@ -707,7 +707,7 @@ bool CVersionUpdater::SaveConfigToXML()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::EnableChecking(bool bOn)
 {
-    // Project Genesis: Auto-updater disabled so upstream updates never overwrite custom client files.
+    // [PROJECT: GENESIS] Internal auto-updater is permanently disabled (handled by external launcher)
     (void)bOn;
     m_bEnabled = false;
     EnsureLoadedConfigFromXML();
@@ -736,7 +736,7 @@ CReportWrap* CVersionUpdater::GetReportWrap()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::DoPulse()
 {
-    // Project Genesis: Auto-updater disabled.
+    // [PROJECT: GENESIS] Internal auto-updater disabled
     return;
 
     // Updating shared binaries while CL2 is active could invalidate one of the
@@ -864,11 +864,12 @@ void CVersionUpdater::DoPulse()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::InitiateUpdate(const SString& strType, const SString& strData, const SString& strHost)
 {
-    // Project Genesis: Auto-updater disabled.
+    // [PROJECT: GENESIS] Internal auto-updater disabled
     (void)strType;
     (void)strData;
     (void)strHost;
     return;
+
     if (IsUpdateBlockedBySecondaryClient())
         return;
 
@@ -926,8 +927,9 @@ void CVersionUpdater::InitiateDataFilesFix()
 ///////////////////////////////////////////////////////////////
 void CVersionUpdater::InitiateManualCheck()
 {
-    // Project Genesis: Auto-updater disabled.
+    // [PROJECT: GENESIS] Internal auto-updater disabled
     return;
+
     if (IsUpdateBlockedBySecondaryClient())
     {
         CCore::GetSingleton().ShowMessageBox(_("Information"), _("Update checking is disabled while the secondary client is running"),

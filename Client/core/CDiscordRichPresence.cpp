@@ -10,12 +10,14 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "GenesisConfig.h" // [PROJECT: GENESIS]
 #include "discord_rpc.h"
 #include "CDiscordRichPresence.h"
 
-constexpr char DEFAULT_APP_ID[] = "468493322583801867";
-constexpr char DEFAULT_APP_ASSET[] = "mta_logo_round";
-constexpr char DEFAULT_APP_ASSET_TEXT[] = "Project Genesis";
+// [PROJECT: GENESIS] Custom Discord Rich Presence constants
+constexpr char DEFAULT_APP_ID[] = GENESIS_DISCORD_APP_ID;
+constexpr char DEFAULT_APP_ASSET[] = GENESIS_DISCORD_LARGE_IMAGE;
+constexpr char DEFAULT_APP_ASSET_TEXT[] = GENESIS_DISCORD_LARGE_TEXT;
 constexpr char DEFAULT_APP_ASSET_SMALL[] = "";
 constexpr char DEFAULT_APP_ASSET_SMALL_TEXT[] = "";
 
@@ -76,6 +78,7 @@ void CDiscordRichPresence::SetDefaultData()
 
     m_strDiscordAppCurrentId = DEFAULT_APP_ID;
     m_strDiscordCustomResourceName.clear();
+    m_strDiscordAppDetails = GENESIS_BRAND_NAME; // [PROJECT: GENESIS]
     m_strDiscordAppCustomDetails.clear();
     m_strDiscordAppCustomState.clear();
 
@@ -83,7 +86,7 @@ void CDiscordRichPresence::SetDefaultData()
     m_bUpdateRichPresence = true;
     m_bDisallowCustomDetails = true;
 
-    m_uiDiscordAppStart = 0;
+    m_uiDiscordAppStart = static_cast<unsigned long>(time(nullptr)); // [PROJECT: GENESIS] Elapsed session playtime
     m_uiDiscordAppEnd = 0;
 
     m_iPartySize = 0;
@@ -239,30 +242,21 @@ bool CDiscordRichPresence::ResetDiscordData()
 
 bool CDiscordRichPresence::SetApplicationID(const char* szResourceName, const char* szAppID)
 {
-    m_strDiscordAppCurrentId = (szAppID && *szAppID) ? szAppID : DEFAULT_APP_ID;
-
-    if (m_bDiscordRPCEnabled)
-    {
-        RestartDiscord();
-        m_bUpdateRichPresence = true;
-    }
-
-    if (*szResourceName)
-        m_strDiscordCustomResourceName = szResourceName;
-
+    // [PROJECT: GENESIS] Always lock to GENESIS_DISCORD_APP_ID
+    (void)szResourceName;
+    (void)szAppID;
+    m_strDiscordAppCurrentId = DEFAULT_APP_ID;
     return true;
 }
 
 bool CDiscordRichPresence::SetDiscordRPCEnabled(bool bEnabled)
 {
-    m_bDiscordRPCEnabled = bEnabled;
-
-    if (!bEnabled)
-    {
-        ShutdownDiscord();
+    // [PROJECT: GENESIS] Discord RPC is forced active at all times
+    (void)bEnabled;
+    if (m_bDiscordRPCEnabled && m_bConnected)
         return true;
-    }
 
+    m_bDiscordRPCEnabled = true;
     InitializeDiscord();
     m_bUpdateRichPresence = true;
     return true;

@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "CMobileNetServer.h" // [PROJECT: GENESIS]
 #include "CPlayerManager.h"
 #include "packets/CPlayerDisconnectedPacket.h"
 #include "CGame.h"
@@ -63,7 +64,10 @@ void CPlayerManager::PulseZombieCheck()
             // Remove any players that are joined, but not sending sync and have incorrect connection info
             if (pPlayer->GetTimeSinceReceivedSync() > 20000)
             {
-                if (!g_pRealNetServer->IsValidSocket(pPlayer->GetSocket()))
+                const bool bValid = CMobileNetServer::IsMobileSocket(pPlayer->GetSocket())
+                                        ? CMobileNetServer::IsValidSocket(pPlayer->GetSocket())
+                                        : g_pRealNetServer->IsValidSocket(pPlayer->GetSocket());
+                if (!bValid)
                 {
                     CLogger::LogPrintf("INFO: %s (%s) connection gone away\n", pPlayer->GetNick(), pPlayer->GetSourceIP());
                     pPlayer->Send(CPlayerDisconnectedPacket(CPlayerDisconnectedPacket::KICK, "hacky code"));

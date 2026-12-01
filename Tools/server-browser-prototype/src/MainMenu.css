@@ -17,11 +17,11 @@
 }
 
 .main-menu {
-  --sa-ink: #020704;
-  --sa-blue: #00ff7f;
-  --sa-blue-muted: #5e967b;
-  --sa-cream: #a7f3d0;
-  --sa-white: #ecfdf5;
+  --sa-ink: #04080b;
+  --sa-blue: #accbf1;
+  --sa-blue-muted: #65778a;
+  --sa-cream: #e4d29f;
+  --sa-white: #e7e7e2;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -87,9 +87,8 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 18% 28%, rgba(0, 255, 127, 0.14) 0%, transparent 48%),
-    linear-gradient(90deg, #010603 0%, rgba(2, 12, 7, 0.94) 34%, rgba(3, 18, 10, 0.78) 48%, rgba(3, 18, 10, 0.16) 78%),
-    linear-gradient(0deg, rgba(1, 8, 4, 0.92), transparent 36%, rgba(2, 14, 8, 0.28));
+    linear-gradient(90deg, #020303 0%, #030404 32%, rgba(3, 4, 4, 0.92) 42%, rgba(3, 4, 4, 0.18) 73%),
+    linear-gradient(0deg, rgba(1, 2, 2, 0.88), transparent 34%, rgba(3, 4, 4, 0.18));
 }
 
 .main-menu__content {
@@ -104,19 +103,8 @@
 .main-menu__brand {
   position: relative;
   width: max-content;
-  margin: 0 0 clamp(30px, 5vh, 58px) 11px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.main-menu__logo-mark {
-  width: clamp(72px, 6.8vw, 104px);
-  height: clamp(72px, 6.8vw, 104px);
-  object-fit: contain;
-  filter: drop-shadow(0 0 22px rgba(0, 255, 127, 0.78)) drop-shadow(0 0 44px rgba(16, 185, 129, 0.35));
-  user-select: none;
+  margin: 0 0 clamp(34px, 5.5vh, 66px) 11px;
+  transform: rotate(-2deg);
 }
 
 /* "San Andreas Online" is about 1.7x wider than the old "MTA:SA Neon" mark, so it
@@ -853,4 +841,525 @@
 @keyframes update-prompt-enter {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* [PROJECT: GENESIS] Dark minimalist emerald & gold theme overrides */
+:root {
+  --genesis-emerald: #10b981;
+  --genesis-emerald-bright: #34d399;
+  --genesis-gold: #d4af37;
+  --genesis-bg: #070b09;
+  --genesis-surface: rgba(10, 17, 14, 0.78);
+}
+
+.main-menu {
+  background: var(--genesis-bg);
+}
+
+.main-menu__wash {
+  background:
+    radial-gradient(circle at 18% 45%, rgba(16, 185, 129, 0.14), transparent 52%),
+    linear-gradient(90deg, rgba(5, 9, 7, 0.94) 0%, rgba(7, 12, 10, 0.72) 48%, rgba(5, 9, 7, 0.88) 100%);
+}
+
+.genesis-brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 36px;
+}
+
+.genesis-brand__logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 16px;
+  padding: 6px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(16, 185, 129, 0.18);
+}
+
+.genesis-brand__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.genesis-brand__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--genesis-gold);
+  text-transform: uppercase;
+}
+
+.genesis-brand h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: #f0fdf4;
+  text-transform: uppercase;
+}
+
+.genesis-brand h1 span {
+  font-weight: 400;
+  color: #a7f3d0;
+  margin-right: 10px;
+}
+
+.genesis-brand h1 strong {
+  font-weight: 800;
+  color: var(--genesis-emerald-bright);
+}
+
+.main-menu__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.main-menu__item {
+  border-radius: 12px;
+  padding: 14px 20px;
+  background: var(--genesis-surface);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(10px);
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.main-menu__item--selected,
+.main-menu__item:hover,
+.main-menu__item:focus-visible {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #ecfdf5;
+  transform: translateX(6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 3px 0 0 var(--genesis-gold);
+}
+
+.main-menu__item--selected .main-menu__marker,
+.main-menu__item:hover .main-menu__marker {
+  color: var(--genesis-gold);
+}
+
+.main-menu__caption {
+  margin-top: 20px;
+  color: #a7f3d0;
+  opacity: 0.85;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.main-menu__footer {
+  right: clamp(44px, 6.4vw, 124px);
+  border-top: 1px solid rgba(16, 185, 129, 0.18);
+  padding-top: 12px;
+  color: #9ca3af;
+}
+
+/* [PROJECT: GENESIS] Modern Font & Sleek Glassmorphism Main Menu */
+.main-menu,
+.main-menu__item,
+.main-menu__caption,
+.main-menu__footer {
+  font-family: var(--font-ui);
+  text-transform: none;
+}
+
+.main-menu__item {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-shadow: none;
+  color: #d1fae5;
+}
+
+.genesis-brand h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+
+.main-menu__footer {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+}
+
+/* [PROJECT: GENESIS] Lightweight AAA Panel, Button Placement & Zero-Blur Performance */
+.genesis-panel {
+  max-width: 460px;
+  padding: 36px 38px;
+  border-radius: 18px;
+  background: rgba(7, 12, 10, 0.90);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+}
+
+.genesis-brand {
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.genesis-brand__logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  background: #0b1410;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  box-shadow: none;
+}
+
+.genesis-brand h1 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  line-height: 1.08;
+  text-shadow: none;
+}
+
+.genesis-server-pill {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.10);
+  border: 1px solid rgba(16, 185, 129, 0.26);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.genesis-server-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.main-menu__nav {
+  max-width: none;
+  gap: 10px;
+}
+
+.main-menu__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #0d1511;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: none;
+  transition: border-color 110ms ease, background-color 110ms ease, transform 110ms ease;
+}
+
+.genesis-btn--primary {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.10));
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.main-menu__item--selected,
+.main-menu__item:hover,
+.main-menu__item:focus-visible {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #10b981;
+  transform: translateX(4px);
+  box-shadow: inset 3px 0 0 #d4af37;
+}
+
+.genesis-btn__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.genesis-btn__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.genesis-btn--primary .genesis-btn__icon {
+  background: #10b981;
+  color: #04120c;
+}
+
+.genesis-btn__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+
+.genesis-btn__copy strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f0fdf4;
+  line-height: 1.2;
+}
+
+.genesis-btn__copy small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8fa399;
+  line-height: 1.2;
+}
+
+.main-menu__marker {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* [PROJECT: GENESIS] Refined Obsidian Glass-Card Sidebar Menu (matching esc resource style) */
+.genesis-menu {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #080706;
+  font-family: var(--font-ui);
+  text-transform: none;
+}
+
+.genesis-menu__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 7, 6, 0.95) 0%, rgba(8, 7, 6, 0.8) 38%, rgba(8, 7, 6, 0.35) 68%, transparent 100%),
+    linear-gradient(0deg, rgba(8, 7, 6, 0.72) 0%, transparent 28%, rgba(8, 7, 6, 0.32) 100%);
+}
+
+.genesis-menu__sidebar {
+  position: absolute;
+  z-index: 3;
+  left: clamp(40px, 5vw, 72px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(350px, 86vw);
+  display: flex;
+  flex-direction: column;
+}
+
+.genesis-menu__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.genesis-menu__logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.75));
+}
+
+.genesis-menu__titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.genesis-menu__name {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  text-transform: uppercase;
+}
+
+.genesis-menu__tagline {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #78716c;
+  text-transform: uppercase;
+}
+
+.genesis-menu__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.genesis-nav-card {
+  position: relative;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  background: rgba(18, 16, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.genesis-nav-card--active,
+.genesis-nav-card:hover,
+.genesis-nav-card:focus-visible {
+  background: rgba(30, 26, 24, 0.96);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateX(8px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+
+.genesis-nav-card:active {
+  transform: translateX(4px) scale(0.99);
+}
+
+.genesis-nav-card__icon {
+  width: 22px;
+  height: 22px;
+  margin-right: 13px;
+  flex-shrink: 0;
+  color: #d6d3d1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.genesis-nav-card__icon svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.genesis-nav-card--active .genesis-nav-card__icon,
+.genesis-nav-card:hover .genesis-nav-card__icon {
+  color: #ffffff;
+}
+
+.genesis-nav-card__content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.genesis-nav-card__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f5f5f4;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+}
+
+.genesis-nav-card__desc {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #8c8680;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.genesis-nav-card__badge {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #e7e5e4;
+  letter-spacing: 0.5px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+.genesis-nav-card--quit {
+  background: rgba(28, 12, 12, 0.82);
+  border-color: rgba(239, 68, 68, 0.22);
+  margin-top: 6px;
+}
+
+.genesis-nav-card--quit .genesis-nav-card__icon {
+  color: #f87171;
+}
+
+.genesis-nav-card--quit .genesis-nav-card__title {
+  color: #fca5a5;
+}
+
+.genesis-nav-card--quit .genesis-nav-card__desc {
+  color: #a87171;
+}
+
+.genesis-nav-card--quit.genesis-nav-card--active,
+.genesis-nav-card--quit:hover,
+.genesis-nav-card--quit:focus-visible {
+  background: rgba(48, 16, 16, 0.96);
+  border-color: rgba(239, 68, 68, 0.5);
+  box-shadow: 0 6px 22px rgba(220, 38, 38, 0.25);
+}
+
+.genesis-menu__footer {
+  position: absolute;
+  z-index: 3;
+  left: clamp(40px, 5vw, 72px);
+  right: clamp(40px, 5vw, 72px);
+  bottom: clamp(20px, 3vh, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #78716c;
+  text-transform: uppercase;
+}
+
+.genesis-menu__keys kbd {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #d6d3d1;
+  font: inherit;
+  font-size: 9.5px;
+}
+
+/* [PROJECT: GENESIS] Sharp Artwork & In-Game Pause Transparency */
+.genesis-menu.main-menu--ingame {
+  background: transparent;
+}
+
+.genesis-menu::after {
+  box-shadow: inset 0 0 8vw rgba(0, 0, 0, 0.52);
+}
+
+.genesis-menu .main-menu__scene {
+  object-position: center center;
+  filter: none;
+  transform: none;
+  animation: none;
 }

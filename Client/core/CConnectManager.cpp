@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "GenesisConfig.h" // [PROJECT: GENESIS]
 #include "CNeonIdentityManager.h"
 #include "ServerBrowser/CServerBrowserWeb.h"
 #include "net/Packets.h"
@@ -48,34 +49,50 @@ CConnectManager::~CConnectManager()
     g_pConnectManager = NULL;
 }
 
+// [PROJECT: GENESIS] Enforce single-server hard-lock (projectgenesis.duckdns.org:30121)
+bool CConnectManager::IsAllowedGenesisTarget(const char* szHost, unsigned short usPort, in_addr* pOutResolvedAddress)
+{
+    if (!szHost || !szHost[0] || usPort != GENESIS_SERVER_PORT)
+        return false;
+
+    in_addr targetAddress{};
+    if (!CServerListItem::Parse(szHost, targetAddress))
+        return false;
+
+    bool allowed = (_stricmp(szHost, GENESIS_SERVER_HOST) == 0);
+    if (!allowed)
+    {
+        in_addr allowedAddress{};
+        if (CServerListItem::Parse(GENESIS_SERVER_HOST, allowedAddress) && targetAddress.s_addr == allowedAddress.s_addr)
+            allowed = true;
+    }
+
+    if (allowed && pOutResolvedAddress)
+        *pOutResolvedAddress = targetAddress;
+
+    return allowed;
+}
+
 bool CConnectManager::ValidateConnectionTarget(const char* szHost, unsigned short usPort, in_addr* pResolvedAddress) const
 {
-    // Hard-lock to Project Genesis exclusive server
-    szHost = "projectgenesis.duckdns.org";
-    usPort = 33333;
-
     assert(szHost);
 
-    in_addr    targetAddress{};
-    const bool parsed = CServerListItem::Parse(szHost, targetAddress);
+    // [PROJECT: GENESIS] Refuse any target that does not match projectgenesis.duckdns.org:30121
+    in_addr targetAddress{};
+    if (!IsAllowedGenesisTarget(szHost, usPort, &targetAddress))
+    {
+        CCore::GetSingleton().HandleNativeWorldConnectionTargetRefusal(
+            SString("Access denied: this client is locked to %s (%s:%u).", GENESIS_BRAND_NAME, GENESIS_SERVER_HOST, GENESIS_SERVER_PORT));
+        return false;
+    }
 
     std::array<unsigned char, 4> endpointIpv4{};
-    if (parsed)
-        memcpy(endpointIpv4.data(), &targetAddress.s_addr, endpointIpv4.size());
+    memcpy(endpointIpv4.data(), &targetAddress.s_addr, endpointIpv4.size());
 
     std::string pinError;
     if (!CCore::GetSingleton().ValidateNativeWorldStartupEndpoint(szHost, endpointIpv4, usPort, pinError))
     {
         CCore::GetSingleton().HandleNativeWorldConnectionTargetRefusal(pinError);
-        return false;
-    }
-
-    if (!parsed)
-    {
-        CCore::GetSingleton().FailNativeWorldStartupBeforeActive("startup target is not a resolvable IPv4 endpoint");
-        SString strBuffer = _("Connecting failed. Invalid host provided!");
-        if (!UsesWebConnectionUi())
-            CCore::GetSingleton().ShowMessageBox(_("Error") + _E("CC21"), strBuffer, MB_BUTTON_OK | MB_ICON_ERROR);  // Invalid host provided
         return false;
     }
 
@@ -87,10 +104,6 @@ bool CConnectManager::ValidateConnectionTarget(const char* szHost, unsigned shor
 bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const char* szNick, const char* szPassword, bool bNotifyServerBrowser,
                               bool bUseWebConnectionUi)
 {
-    // Hard-lock to Project Genesis exclusive server
-    szHost = "projectgenesis.duckdns.org";
-    usPort = 33333;
-
     assert(szHost);
     assert(szNick);
     assert(szPassword);
@@ -115,6 +128,19 @@ bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const c
         CCore::GetSingleton().FailNativeWorldStartupBeforeActive("startup target is not a resolvable IPv4 endpoint");
         if (!UsesWebConnectionUi())
             CCore::GetSingleton().ShowMessageBox(_("Error") + _E("CC21"), _("Connecting failed. Invalid host provided!"), MB_BUTTON_OK | MB_ICON_ERROR);
+        m_bUseWebConnectionUi = false;
+        return false;
+    }
+
+    // [PROJECT: GENESIS] Refuse any connection attempt outside projectgenesis.duckdns.org:30121
+    if (!IsAllowedGenesisTarget(szHost, usPort, &targetAddress))
+    {
+        CCore::GetSingleton().FailNativeWorldStartupBeforeActive("connection target refused by single-server lock");
+        const SString strDenied = SString("Access denied: this client is locked to %s (%s:%u).", GENESIS_BRAND_NAME, GENESIS_SERVER_HOST, GENESIS_SERVER_PORT);
+        if (UsesWebConnectionUi())
+            CServerBrowserWeb::NotifyConnectionFailed("access-denied", strDenied);
+        else
+            CCore::GetSingleton().ShowMessageBox(_("Access Denied"), strDenied, MB_BUTTON_OK | MB_ICON_ERROR);
         m_bUseWebConnectionUi = false;
         return false;
     }
@@ -296,10 +322,6 @@ bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const c
 
 bool CConnectManager::Reconnect(const char* szHost, unsigned short usPort, const char* szPassword, bool bSave)
 {
-    // Hard-lock to Project Genesis exclusive server
-    szHost = "projectgenesis.duckdns.org";
-    usPort = 33333;
-
     // Use previous connection datum when function arguments are not set
     unsigned int uiPort = 0;
     std::string  targetHost;
@@ -317,6 +339,10 @@ bool CConnectManager::Reconnect(const char* szHost, unsigned short usPort, const
         targetHost = szHost;
     if (usPort)
         targetPort = usPort;
+
+    // [PROJECT: GENESIS] Enforce single-server lock on reconnects as well
+    if (!IsAllowedGenesisTarget(targetHost.c_str(), targetPort))
+        return false;
 
     in_addr targetAddress{};
     if (!CServerListItem::Parse(targetHost.c_str(), targetAddress))
@@ -639,7 +665,7 @@ bool CConnectManager::StaticProcessPacket(unsigned char ucPacketID, NetBitStream
             // Process packet data
             CCore::GetSingleton().GetNetwork()->SetServerBitStreamVersion(usServerBitStreamVersion);
 
-            // Project Genesis: ignore third-party Neon/Discord authorization
+            // [PROJECT: GENESIS] Disable third-party Neon/Discord OAuth gate
             neonAuthMode = 0;
 
             CNeonIdentityManager* identity = CCore::GetSingleton().GetNeonIdentityManager();

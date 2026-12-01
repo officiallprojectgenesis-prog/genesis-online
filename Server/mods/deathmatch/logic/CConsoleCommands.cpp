@@ -25,6 +25,7 @@
 #include "CGame.h"
 #include "CMainConfig.h"
 #include "CMapManager.h"
+#include "CPacketLogger.h" // [PROJECT: GENESIS]
 
 extern CGame* g_pGame;
 
@@ -1923,4 +1924,62 @@ bool CConsoleCommands::DebugUpTime(CConsole* pConsole, const char* szArguments, 
     AddTickCount(llTickCountAdd);
     pEchoClient->SendConsole(SString("TickCount advanced by %d days", iDaysAdd));
     return true;
+}
+
+// [PROJECT: GENESIS] Toggleable live packet logger console command: packetlog on | off | filter <id|all>
+bool CConsoleCommands::PacketLog(CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient)
+{
+    if (pClient->GetClientType() != CClient::CLIENT_CONSOLE)
+    {
+        if (!g_pGame->GetACLManager()->CanObjectUseRight(pClient->GetAccount()->GetName().c_str(), CAccessControlListGroupObject::OBJECT_TYPE_USER,
+                                                         "packetlog", CAccessControlListRight::RIGHT_TYPE_COMMAND, false))
+        {
+            pEchoClient->SendConsole("packetlog: You do not have sufficient rights to use this command.");
+            return false;
+        }
+    }
+
+    if (!szArguments || !szArguments[0])
+    {
+        const int iFilter = CPacketLogger::GetFilterPacketId();
+        pEchoClient->SendConsole(SString("packetlog: %s (filter: %s)", CPacketLogger::IsEnabled() ? "ON" : "OFF",
+                                         iFilter >= 0 ? *SString("%d (%s)", iFilter, CPacketLogger::GetPacketName(static_cast<unsigned char>(iFilter))) : "ALL"));
+        pEchoClient->SendConsole("Usage: packetlog <on|off|filter <id|all>>");
+        return true;
+    }
+
+    CSplitString  args(szArguments, " ");
+    const SString strSub = args.size() > 0 ? SStringX(args[0]).ToLower() : "";
+    if (strSub == "on")
+    {
+        CPacketLogger::SetEnabled(true);
+        pEchoClient->SendConsole("packetlog: Logging ENABLED -> logs/packets.log");
+        return true;
+    }
+    if (strSub == "off")
+    {
+        CPacketLogger::SetEnabled(false);
+        pEchoClient->SendConsole("packetlog: Logging DISABLED");
+        return true;
+    }
+    if (strSub == "filter" && args.size() >= 2)
+    {
+        const SString strVal = SStringX(args[1]).ToLower();
+        if (strVal == "all" || strVal == "clear" || strVal == "none" || strVal == "-1")
+        {
+            CPacketLogger::SetFilterPacketId(-1);
+            pEchoClient->SendConsole("packetlog: Filter cleared (logging ALL packets)");
+            return true;
+        }
+        const int iPacketId = atoi(args[1]);
+        if (iPacketId >= 0 && iPacketId <= 255)
+        {
+            CPacketLogger::SetFilterPacketId(iPacketId);
+            pEchoClient->SendConsole(SString("packetlog: Filter set to %d (%s)", iPacketId, CPacketLogger::GetPacketName(static_cast<unsigned char>(iPacketId))));
+            return true;
+        }
+    }
+
+    pEchoClient->SendConsole("Usage: packetlog <on|off|filter <0-255|all>>");
+    return false;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
+import { chooseLaunchLoadscreen } from '../loadscreen'
 import type { NativeMessageDialog } from '../menuBridge'
 import type { ConnectFlow } from '../store'
 import { playUiSound } from '../uiSound'
@@ -10,12 +11,12 @@ interface ConnectModalsProps {
   onSubmitPassword: (password: string) => void
   onRetry: () => void
   onDismiss: () => void
-  onLinkIdentity: () => void
 }
 
-/** Flux de connexion intégré au shell, inspiré des écrans frontend de GTA SA. */
-export function ConnectModals({ connect, onSubmitPassword, onRetry, onDismiss, onLinkIdentity }: ConnectModalsProps) {
+/** [PROJECT: GENESIS] Branded connection & loading screen */
+export function ConnectModals({ connect, onSubmitPassword, onRetry, onDismiss }: ConnectModalsProps) {
   const [password, setPassword] = useState('')
+  const [loadscreen] = useState(chooseLaunchLoadscreen)
   const inputRef = useRef<HTMLInputElement>(null)
   const { t } = useI18n()
 
@@ -90,20 +91,50 @@ export function ConnectModals({ connect, onSubmitPassword, onRetry, onDismiss, o
       )}
 
       {connect.phase === 'connecting' && (
-        <div className="modal modal--connection" role="dialog" aria-modal="true" aria-live="polite">
-          <div className="modal__title">{stageTitle}</div>
-          <div className="modal__destination">
-            <span className="modal__marker">▶</span>
-            <span>{destination}</span>
+        <div className="genesis-loadscreen" role="dialog" aria-modal="true" aria-live="polite">
+          <img className="genesis-loadscreen__bg" src={loadscreen} alt="" draggable={false} />
+          <div className="genesis-loadscreen__wash" aria-hidden="true" />
+
+          <div className="genesis-loadscreen__top">
+            <div className="genesis-loadscreen__badges">
+              <div className="genesis-loadscreen__badge">
+                <img src="./genesis_logo.png" alt="" draggable={false} />
+              </div>
+            </div>
+            <div className="genesis-loadscreen__brand">
+              <span className="genesis-loadscreen__brand-sub">PROJECT</span>
+              <strong className="genesis-loadscreen__brand-main">GENESIS</strong>
+              <span className="genesis-loadscreen__brand-tag">GEORGIAN ROLEPLAY SERVER</span>
+            </div>
           </div>
-          <p className="modal__text modal__text--status">{stageMessage}</p>
-          <div className={`connecting__bar connecting__bar--${stage}`} aria-hidden="true">
-            <span />
-          </div>
-          <div className="modal__actions">
-            <button type="button" className="modal__btn" onClick={onDismiss}>
-              {t('common.cancel')}
-            </button>
+
+          <div className="genesis-loadscreen__bottom">
+            <div className="genesis-loadscreen__status-row">
+              <div>
+                <div className="genesis-loadscreen__kicker-text">{stageTitle}...</div>
+                <h2 className="genesis-loadscreen__headline">
+                  Project Genesis <span>Online</span>
+                </h2>
+                <div className="genesis-loadscreen__sub">[ {stageMessage} ]</div>
+              </div>
+              <button type="button" className="genesis-loadscreen__cancel" onClick={onDismiss}>
+                {t('common.cancel')}
+              </button>
+            </div>
+
+            <div className={`connecting__bar connecting__bar--${stage} genesis-loadscreen__bar`} aria-hidden="true">
+              <span />
+            </div>
+
+            <div className="genesis-loadscreen__infobar">
+              <div className="genesis-loadscreen__info-left">
+                <span className="genesis-loadscreen__info-icon" aria-hidden="true">i</span>
+                <p>
+                  Welcome to <strong>Project : Genesis</strong>! Enjoy your stay and have fun on our server!
+                </p>
+              </div>
+              <span className="genesis-loadscreen__motto">Roleplay Like Never Before...</span>
+            </div>
           </div>
         </div>
       )}
@@ -124,18 +155,6 @@ export function ConnectModals({ connect, onSubmitPassword, onRetry, onDismiss, o
             {failure.retry && (
               <button type="button" className="modal__btn modal__btn--primary" onClick={onRetry}>
                 {t('common.retry')}
-              </button>
-            )}
-            {connect.error?.code === 'identity-required' && (
-              <button
-                type="button"
-                className="modal__btn modal__btn--primary"
-                onClick={() => {
-                  playUiSound('select')
-                  onLinkIdentity()
-                }}
-              >
-                {t('main.discordLink')}
               </button>
             )}
           </div>

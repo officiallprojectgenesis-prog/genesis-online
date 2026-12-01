@@ -310,6 +310,14 @@ void CCommandFuncs::Connect(const char* szParameters)
 
     unsigned short usPort = static_cast<unsigned short>(iPort);
 
+    // [PROJECT: GENESIS] Refuse any connect target that does not match projectgenesis.duckdns.org:30121
+    if (!CConnectManager::IsAllowedGenesisTarget(szHost, usPort))
+    {
+        CCore::GetSingleton().GetConsole()->Printf("connect: Access denied. This client is locked to %s (%s:%u).", GENESIS_BRAND_NAME, GENESIS_SERVER_HOST,
+                                                   GENESIS_SERVER_PORT);
+        return;
+    }
+
     // Got a password?
     char emptyPass = 0;
     if (!szPass)

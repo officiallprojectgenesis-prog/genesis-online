@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "CMobileNetServer.h" // [PROJECT: GENESIS]
 #include "CPlayer.h"
 #include "CElementRefManager.h"
 #include "CGame.h"
@@ -259,7 +260,10 @@ const char* CPlayer::GetSourceIP()
     {
         char           szIP[22];
         unsigned short usPort;
-        g_pNetServer->GetPlayerIP(m_PlayerSocket, szIP, &usPort);
+        if (CMobileNetServer::IsMobileSocket(m_PlayerSocket))
+            CMobileNetServer::GetPlayerIP(m_PlayerSocket, szIP, &usPort);
+        else
+            g_pNetServer->GetPlayerIP(m_PlayerSocket, szIP, &usPort);
         m_strIP = szIP;
     }
     return m_strIP;

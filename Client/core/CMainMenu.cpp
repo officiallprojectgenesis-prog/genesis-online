@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include "GenesisConfig.h" // [PROJECT: GENESIS]
 #include <game/CGame.h>
 #include "CNewsBrowser.h"
 #include "CLanguageSelector.h"
@@ -171,7 +172,6 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pVersion->SetPosition(CVector2D(0.855f, 0.512f), true);
     m_pVersion->SetSize(CVector2D((32 / NATIVE_RES_X) * m_iMenuSizeX, (32 / NATIVE_RES_Y) * m_iMenuSizeY), false);
     m_pVersion->SetProperty("InheritsAlpha", "False");
-    m_pVersion->SetVisible(false);
 
     // Neon Identity is platform-level rather than server-specific, so its
     // entry point lives in the client menu and the resulting session can be
@@ -181,14 +181,12 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pNeonIdentityButton->SetSize(CVector2D(0.22f, 0.034f), true);
     m_pNeonIdentityButton->SetClickHandler(GUI_CALLBACK(&CMainMenu::OnNeonIdentityButtonClick, this));
     m_pNeonIdentityButton->SetZOrderingEnabled(false);
-    m_pNeonIdentityButton->SetVisible(false);
 
     m_pNeonIdentityStatus = reinterpret_cast<CGUILabel*>(pManager->CreateLabel(m_pCanvas, ""));
     m_pNeonIdentityStatus->SetPosition(CVector2D(0.73f, 0.082f), true);
     m_pNeonIdentityStatus->SetSize(CVector2D(0.22f, 0.026f), true);
     m_pNeonIdentityStatus->SetHorizontalAlign(CGUI_ALIGN_HORIZONTALCENTER);
     m_pNeonIdentityStatus->SetFont("default-small");
-    m_pNeonIdentityStatus->SetVisible(false);
     UpdateNeonIdentityControls();
 
     float fBase = 0.613f;
@@ -197,10 +195,22 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pDisconnect = CreateItem(MENU_ITEM_DISCONNECT, "menu_disconnect.png", CVector2D(0.168f, fBase + fGap * 0));
     m_pDisconnect->image->SetVisible(false);
 
-    // Create the menu items - Only Quick Connect, Settings, Quit
+    // Create the menu items
+    // Filepath, Relative position, absolute native size
+    // And the font for the graphics is ?
     int iMenuItemIndex = 0;
     m_menuItems.push_back(CreateItem(MENU_ITEM_QUICK_CONNECT, "menu_quick_connect.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
+    m_menuItems.push_back(CreateItem(MENU_ITEM_BROWSE_SERVERS, "menu_browse_servers.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
+
+    // Only add Host Game and Map Editor if server folder exists
+    if (DirectoryExists(CalcMTASAPath("server")))
+    {
+        m_menuItems.push_back(CreateItem(MENU_ITEM_HOST_GAME, "menu_host_game.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
+        m_menuItems.push_back(CreateItem(MENU_ITEM_MAP_EDITOR, "menu_map_editor.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
+    }
+
     m_menuItems.push_back(CreateItem(MENU_ITEM_SETTINGS, "menu_settings.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
+    m_menuItems.push_back(CreateItem(MENU_ITEM_ABOUT, "menu_about.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
     m_menuItems.push_back(CreateItem(MENU_ITEM_QUIT, "menu_quit.png", CVector2D(0.168f, fBase + fGap * iMenuItemIndex++)));
 
     // We store the position of the top item, and the second item.  These will be useful later
@@ -305,26 +315,27 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_Settings.SetVisible(false);
     m_Credits.SetVisible(false);
     m_pNewsBrowser->SetVisible(false);
-    m_pLanguageSelector = nullptr;
+    m_pLanguageSelector = new CLanguageSelector(m_pCanvas);
 
     // We're not ingame
     SetIsIngame(false);
 
-    // Discord
+    // [PROJECT: GENESIS] Discord Rich Presence forced ON
+    CVARS_SET("allow_discord_rpc", true);
+    if (auto discord = g_pCore->GetDiscord())
     {
-        auto discord = g_pCore->GetDiscord();
-        if (discord)
-        {
-            if (!discord->IsDiscordRPCEnabled())
-                discord->SetDiscordRPCEnabled(true);
+        if (!discord->IsDiscordRPCEnabled())
+            discord->SetDiscordRPCEnabled(true);
 
-            std::string strNick = "Player";
-            g_pCore->GetCVars()->Get("nick", strNick);
+        std::string strNick;
+        CVARS_GET("nick", strNick);
+        if (strNick.empty())
+            strNick = "GenesisPlayer";
 
-            discord->SetPresenceState("Main menu", false);
-            discord->SetPresenceDetails((std::string("Player: ") + strNick).c_str(), false);
-            discord->SetPresenceStartTimestamp(0);
-        }
+        discord->SetAssetLargeData(GENESIS_DISCORD_LARGE_IMAGE, GENESIS_DISCORD_LARGE_TEXT);
+        discord->SetPresenceDetails(GENESIS_BRAND_NAME, false);
+        discord->SetPresenceState(SString("Main Menu (%s)", strNick.c_str()).c_str(), false);
+        discord->SetPresenceStartTimestamp(time(nullptr));
     }
     // Store the pointer to the graphics subsystem
     m_pGraphics = CGraphics::GetSingletonPtr();
@@ -764,8 +775,7 @@ void CMainMenu::Update()
     // Call subdialog pulses
     m_ServerBrowser.Update();
     m_ServerInfo.DoPulse();
-    if (m_pLanguageSelector)
-        m_pLanguageSelector->DoPulse();
+    m_pLanguageSelector->DoPulse();
     if (m_pServerBrowserWeb)
     {
         // Keep legacy controls alive for their native dialogs and fallback,
@@ -822,10 +832,23 @@ bool CMainMenu::OnNeonIdentityButtonClick(CGUIElement* pElement)
 
 void CMainMenu::UpdateNeonIdentityControls()
 {
-    if (m_pNeonIdentityButton)
-        m_pNeonIdentityButton->SetVisible(false);
-    if (m_pNeonIdentityStatus)
-        m_pNeonIdentityStatus->SetVisible(false);
+    CNeonIdentityManager* identity = g_pCore->GetNeonIdentityManager();
+    if (!identity || !m_pNeonIdentityButton || !m_pNeonIdentityStatus)
+        return;
+
+    // Signing out is a main-menu account action. Hiding the control in-game
+    // avoids invalidating the identity while a server session is active.
+    // [PROJECT: GENESIS] Disable Discord OAuth / Neon Identity button
+    m_pNeonIdentityButton->SetVisible(false);
+
+    if (identity->IsSigningIn())
+        m_pNeonIdentityButton->SetText(_("Cancel Discord sign-in"));
+    else if (identity->IsAuthenticated())
+        m_pNeonIdentityButton->SetText(_("Sign out of SA:O"));
+    else
+        m_pNeonIdentityButton->SetText(_("Connect Discord account"));
+
+    m_pNeonIdentityStatus->SetText(_(identity->GetStatusText().c_str()));
 }
 
 void CMainMenu::Show(bool bOverlay)
@@ -1064,18 +1087,27 @@ bool CMainMenu::OnQuickConnectButtonClick(CGUIElement* pElement, bool left)
     if (m_ucFade != FADE_VISIBLE)
         return false;
 
-    if (!g_pCore->IsNetworkReady())
+    if (left)
     {
-        ShowNetworkNotReadyWindow();
-        return true;
+        if (!g_pCore->IsNetworkReady())
+        {
+            ShowNetworkNotReadyWindow();
+            return true;
+        }
+
+        g_pCore->GetConnectManager()->SetQuickConnect(true);
+        g_pCore->GetCommands()->Execute("reconnect", "");
+    }
+    else
+    {
+        // [PROJECT: GENESIS] Direct connect to locked server instead of opening Server Browser
+        std::string strNick;
+        CVARS_GET("nick", strNick);
+        if (strNick.empty())
+            strNick = "GenesisPlayer";
+        g_pCore->GetConnectManager()->Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, strNick.c_str(), "", false, false);
     }
 
-    std::string nick;
-    CVARS_GET("nick", nick);
-    if (!g_pCore->IsValidNick(nick.c_str()))
-        nick = "Player";
-
-    g_pCore->GetConnectManager()->Connect("projectgenesis.duckdns.org", 33333, nick.c_str(), "", true, true);
     return true;
 }
 
@@ -1091,17 +1123,9 @@ bool CMainMenu::OnResumeButtonClick(CGUIElement* pElement)
 
 bool CMainMenu::OnBrowseServersButtonClick(CGUIElement* pElement)
 {
-    // Return if we haven't faded in yet
-    if (m_ucFade != FADE_VISIBLE)
-        return false;
-
-    //    if ( !m_bIsInSubWindow )
-    {
-        m_ServerBrowser.SetVisible(true);
-        //        m_bIsInSubWindow = true;
-    }
-
-    return true;
+    // [PROJECT: GENESIS] Server Browser is permanently disabled
+    (void)pElement;
+    return false;
 }
 
 void CMainMenu::HideServerInfo()

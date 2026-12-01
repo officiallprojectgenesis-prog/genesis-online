@@ -358,11 +358,11 @@ HRESULT CProxyDirect3D9::CreateDevice(UINT Adapter, D3DDEVTYPE DeviceType, HWND 
     WriteDebugEvent(SString("    FullScreen_RefreshRateInHz:%d  PresentationInterval:0x%08x", pPresentationParameters->FullScreen_RefreshRateInHz,
                             pPresentationParameters->PresentationInterval));
 
-    // Distinct titles let URI launches target the matching client mutex/window.
+    // [PROJECT: GENESIS] Distinct titles let URI launches target the matching client mutex/window.
 #ifdef MTA_DEBUG
-    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "San Andreas Online [CL2-DEBUG]" : "San Andreas Online [DEBUG]").c_str());
+    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "Project : Genesis [CL2-DEBUG]" : "Project : Genesis [DEBUG]").c_str());
 #else
-    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "San Andreas Online [CL2]" : "San Andreas Online").c_str());
+    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "Project : Genesis [CL2]" : "Project : Genesis").c_str());
 #endif
 
     // Set dark titlebar if needed
@@ -1211,7 +1211,7 @@ HRESULT HandleCreateDeviceResult(HRESULT hResult, IDirect3D9* pDirect3D, UINT Ad
     {
         // Handle fatal error
         SString strMessage;
-        strMessage += "There was a problem starting San Andreas Online\n\n";
+        strMessage += "There was a problem starting Project : Genesis\n\n";
         strMessage += SString("Direct3D CreateDevice error: %08x", hResult);
         BrowseToSolution("d3dcreatedevice-fail", EXIT_GAME_FIRST | ASK_GO_ONLINE, strMessage);
     }
@@ -1386,11 +1386,11 @@ HRESULT CCore::OnPostCreateDevice(HRESULT hResult, IDirect3D9* pDirect3D, UINT A
     if (hResult == D3D_OK)
         AddCapsReport(Adapter, pDirect3D, *ppReturnedDeviceInterface, true);
 
-    // Preserve the client identity if Direct3D recreates the device.
+    // [PROJECT: GENESIS] Preserve the client identity if Direct3D recreates the device.
 #ifdef MTA_DEBUG
-    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "San Andreas Online [CL2-DEBUG]" : "San Andreas Online [DEBUG]").c_str());
+    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "Project : Genesis [CL2-DEBUG]" : "Project : Genesis [DEBUG]").c_str());
 #else
-    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "San Andreas Online [CL2]" : "San Andreas Online").c_str());
+    SetWindowTextW(hFocusWindow, MbUTF8ToUTF16(g_pCore->IsSecondaryClient() ? "Project : Genesis [CL2]" : "Project : Genesis").c_str());
 #endif
 
     // Log graphic card name
@@ -1471,7 +1471,7 @@ HRESULT CCore::OnPostCreateDevice(HRESULT hResult, IDirect3D9* pDirect3D, UINT A
     {
         // Inform user
         SString strMessage;
-        strMessage += "There was a problem starting San Andreas Online\n\n";
+        strMessage += "There was a problem starting Project : Genesis\n\n";
         strMessage += SString("Direct3D CreateDevice error: %08x", hResult);
         BrowseToSolution("d3dcreatedevice-fail", EXIT_GAME_FIRST | ASK_GO_ONLINE, strMessage);
     }
