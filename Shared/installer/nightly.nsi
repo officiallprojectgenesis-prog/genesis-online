@@ -354,10 +354,14 @@ Function .onInit
         Call NoteMTAWasPresent
     ${EndIf}
 
-    ${If} $Install_Dir == ""
-        strcpy $Install_Dir "$PROGRAMFILES\${PRODUCT_INSTALL_DIR_NAME}"
+    ${If} $INSTDIR == ""
+        ${If} $Install_Dir == ""
+            strcpy $Install_Dir "$PROGRAMFILES\${PRODUCT_INSTALL_DIR_NAME}"
+        ${EndIf}
+        strcpy $INSTDIR $Install_Dir
+    ${Else}
+        strcpy $Install_Dir $INSTDIR
     ${EndIf}
-    strcpy $INSTDIR $Install_Dir
     ${LogText} "Using install directory:'$INSTDIR'"
 
     ; Setup for install dir dialog
