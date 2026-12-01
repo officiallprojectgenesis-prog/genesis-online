@@ -1573,10 +1573,10 @@ SString CInstallManager::_ProcessLayoutChecks()
     }
 
 #if MTASA_VERSION_TYPE != VERSION_TYPE_CUSTOM
-    // Check reg key exists
+    // Check reg key exists (auto-seed from portable client path if launched via Project Genesis launcher)
     {
         if (GetRegistryValue("", "Last Install Location").empty())
-            ShowLayoutError("[Registry key not present]");  // Can't find reg key
+            SetRegistryValue("", "Last Install Location", GetMTASAPath());
     }
 #endif
 
