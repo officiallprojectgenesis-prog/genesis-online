@@ -193,8 +193,8 @@ void CPacketLogger::LogPacket(const char* szDirection, unsigned char ucPacketID,
 #endif
 
     char szTime[32]{};
-    std::snprintf(szTime, sizeof(szTime), "%04d-%02d-%02d %02d:%02d:%02d.%03d", tmBuf.tm_year + 1900, tmBuf.tm_mon + 1, tmBuf.tm_mday, tmBuf.tm_hour,
-                  tmBuf.tm_min, tmBuf.tm_sec, static_cast<int>(ms.count()));
+    snprintf(szTime, sizeof(szTime), "%04d-%02d-%02d %02d:%02d:%02d.%03d", tmBuf.tm_year + 1900, tmBuf.tm_mon + 1, tmBuf.tm_mday, tmBuf.tm_hour,
+             tmBuf.tm_min, tmBuf.tm_sec, static_cast<int>(ms.count()));
 
     std::lock_guard<std::mutex> lock(ms_Mutex);
     const SString               strLogPath = PathJoin(g_pServerInterface->GetModManager()->GetServerPath(), "logs", "packets.log");

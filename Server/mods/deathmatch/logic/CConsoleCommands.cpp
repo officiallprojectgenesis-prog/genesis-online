@@ -1949,7 +1949,7 @@ bool CConsoleCommands::PacketLog(CConsole* pConsole, const char* szArguments, CC
     }
 
     CSplitString  args(szArguments, " ");
-    const SString strSub = args.size() > 0 ? SStringX(args[0]).ToLower() : "";
+    const SString strSub = args.size() > 0 ? SStringX(args[0]).ToLower() : SString();
     if (strSub == "on")
     {
         CPacketLogger::SetEnabled(true);

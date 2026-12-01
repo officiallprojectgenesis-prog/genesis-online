@@ -76,6 +76,7 @@ jobs:
   windows:
     needs: release_version
     strategy:
+      fail-fast: false
       matrix:
         platform: [win32, x64, arm64]
     name: windows-${{ matrix.platform }}

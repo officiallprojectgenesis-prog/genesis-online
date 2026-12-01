@@ -1133,12 +1133,12 @@ void CMobileNetServer::GetPlayerIP(const NetServerPlayerID& playerID, char strIP
     auto it = g_mobile.bySyntheticAddr.find(playerID.GetBinaryAddress());
     if (it == g_mobile.bySyntheticAddr.end())
     {
-        std::snprintf(strIP, 22, "0.0.0.0");
+        snprintf(strIP, 22, "0.0.0.0");
         if (usPort)
             *usPort = 0;
         return;
     }
-    std::snprintf(strIP, 22, "%s", it->second->ipStr.c_str());
+    snprintf(strIP, 22, "%s", it->second->ipStr.c_str());
     if (usPort)
         *usPort = it->second->portHost;
 }
@@ -1154,7 +1154,7 @@ void CMobileNetServer::GetClientSerialAndVersion(const NetServerPlayerID& player
     hasher.Calculate(strSeed.c_str(), strSeed.length(), md5);
     char szHex[33] = {};
     for (int i = 0; i < 16; ++i)
-        std::snprintf(szHex + i * 2, 3, "%02X", md5.data[i]);
+        snprintf(szHex + i * 2, 3, "%02X", md5.data[i]);
     strSerial = szHex;
     strExtra = "Android-Neon";
     strVersion = "1.7.0-9.29999.0";
