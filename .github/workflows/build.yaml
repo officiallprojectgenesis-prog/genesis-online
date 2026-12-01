@@ -1028,9 +1028,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd GenesisClientFiles && zip -qr ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip . \
-            -x "server/*" "tests/*" "redist/*" "MTA/netc_d.dll" "MTA/d3dcompiler_47.maetro.dll" "MTA/CEF/locales/*" \
-            && zip -q ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip "MTA/CEF/locales/en-US.pak")
+          python3 -c '
+          import pathlib, zipfile
+          root = pathlib.Path("GenesisClientFiles")
+          out = pathlib.Path("GenesisReleaseAssets/Project-Genesis-Client-win32.zip")
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+              for p in sorted(root.rglob("*")):
+                  if not p.is_file():
+                      continue
+                  rel = p.relative_to(root).as_posix()
+                  low = rel.lower()
+                  if low.startswith(("server/", "tests/", "redist/")):
+                      continue
+                  if low in ("mta/netc_d.dll", "mta/d3dcompiler_47.maetro.dll"):
+                      continue
+                  if low.startswith("mta/cef/locales/") and low != "mta/cef/locales/en-us.pak":
+                      continue
+                  zf.write(p, rel)
+          '
           printf '{\n  "build": %s,\n  "commit": "%s",\n  "installer": "Project-Genesis-Setup.exe",\n  "clientZip": "Project-Genesis-Client-win32.zip"\n}\n' \
             "${{ github.run_number }}" "${{ github.sha }}" > GenesisReleaseAssets/version.json
 
