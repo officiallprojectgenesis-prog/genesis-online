@@ -334,7 +334,7 @@ CMainMenu::CMainMenu(CGUI* pManager)
 
         discord->SetAssetLargeData(GENESIS_DISCORD_LARGE_IMAGE, GENESIS_DISCORD_LARGE_TEXT);
         discord->SetPresenceDetails(GENESIS_BRAND_NAME, false);
-        discord->SetPresenceState(SString("Main Menu (%s)", strNick.c_str()).c_str(), false);
+        discord->SetPresenceState(strNick.c_str(), false);
         discord->SetPresenceStartTimestamp(time(nullptr));
     }
     // Store the pointer to the graphics subsystem

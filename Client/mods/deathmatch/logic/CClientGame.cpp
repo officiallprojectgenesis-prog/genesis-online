@@ -1092,92 +1092,18 @@ void CClientGame::DoPulsePostFrame()
         {
             const auto discord = g_pCore->GetDiscord();
 
-            if (discord && discord->IsDiscordRPCEnabled() && discord->IsDiscordCustomDetailsDisallowed())
+            if (discord && discord->IsDiscordRPCEnabled())
             {
                 if (auto pLocalPlayer = g_pClientGame->GetLocalPlayer())
                 {
-                    CVector position;
-                    SString zoneName;
-
-                    pLocalPlayer->GetPosition(position);
-                    CStaticFunctionDefinitions::GetZoneName(position, zoneName, true);
-
-                    if (zoneName == "Unknown")
-                    {
-                        zoneName = _("Area 51");
-                    }
-
-                    auto taskManager = pLocalPlayer->GetTaskManager();
-                    auto task = taskManager->GetActiveTask();
-                    auto pVehicle = pLocalPlayer->GetOccupiedVehicle();
-                    bool useZoneName = true;
-
-                    const eClientVehicleType vehicleType = (pVehicle) ? CClientVehicleManager::GetVehicleType(pVehicle->GetModel()) : CLIENTVEHICLE_NONE;
-                    std::string              discordState = (pVehicle) ? g_vehicleTypePrefixes.at(vehicleType) : _("Walking around ");
-
-                    if (task && task->IsValid())
-                    {
-                        const auto taskSub = task->GetSubTask();
-                        const auto taskType = task->GetTaskType();
-
-                        // Check for states which match our primary task
-                        std::vector<STaskState> taskStates;
-                        for (const auto& [task, state] : g_playerTaskStates)
-                        {
-                            if (task == taskType)
-                                taskStates.push_back(state);
-                        }
-
-                        // Check for non-matching sub/secondary tasks and remove them
-                        for (auto it = taskStates.begin(); it != taskStates.end();)
-                        {
-                            const STaskState& taskState = (*it);
-
-                            const auto taskSecondary =
-                                (!taskState.eSecondaryType.has_value()) ? nullptr : taskManager->GetTaskSecondary(taskState.eSecondaryType.value());
-                            bool useState = (!taskState.eSubTask.has_value() && !taskState.eSecondaryTask.has_value());
-
-                            if (!useState)
-                            {
-                                if (taskSub != nullptr && taskState.eSubTask.has_value() && taskState.eSubTask.value() == taskSub->GetTaskType())
-                                    useState = true;
-                                else if (taskSecondary != nullptr && taskState.eSecondaryTask.has_value() &&
-                                         taskState.eSecondaryTask.value() == taskSecondary->GetTaskType())
-                                    useState = true;
-                            }
-
-                            if (!useState)
-                                it = taskStates.erase(it);
-                            else
-                                ++it;
-                        }
-
-                        // Choose a random task state (if we have any)
-                        const int stateCount = taskStates.size();
-                        if (stateCount > 0)
-                        {
-                            std::srand(static_cast<unsigned int>(GetTickCount64_()));
-                            const int   index = (std::rand() % stateCount);
-                            const auto& taskState = taskStates[index];
-
-                            discordState = taskState.strState;
-                            useZoneName = taskState.bUseZone;
-                        }
-
-                        if (useZoneName)
-                        {
-                            discordState.append(" " + zoneName);
-                        }
-
-                        discord->SetPresenceState(discordState.c_str(), false);
-                    }
+                    discord->SetPresenceState(
+                        SString("ID: %u | %s", pLocalPlayer->GetID().Value(), pLocalPlayer->GetNick()).c_str(), false);
                 }
                 else
                 {
-                    discord->SetPresenceState(_("In-game"), false);
+                    discord->SetPresenceState("Project : Genesis", false);
                 }
 
-                discord->SetPresencePartySize(m_pPlayerManager->Count(), g_pClientGame->GetServerInfo()->GetMaxPlayers(), false);
                 m_timeLastDiscordStateUpdate = ticks;
             }
         }

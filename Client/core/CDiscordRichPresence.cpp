@@ -115,32 +115,18 @@ void CDiscordRichPresence::UpdatePresence()
     memset(&discordPresence, 0, sizeof(discordPresence));
 
     discordPresence.largeImageKey = m_strDiscordAppAsset.c_str();
-    discordPresence.largeImageText = m_strDiscordAppAssetText.c_str();
-    discordPresence.smallImageKey = m_strDiscordAppAssetSmall.c_str();
-    discordPresence.smallImageText = m_strDiscordAppAssetSmallText.c_str();
+    discordPresence.largeImageText = GENESIS_DISCORD_LARGE_TEXT;
+    discordPresence.smallImageKey = "";
+    discordPresence.smallImageText = "";
 
-    discordPresence.state =
-        (!m_strDiscordAppCustomState.empty() || !m_bDisallowCustomDetails) ? m_strDiscordAppCustomState.c_str() : m_strDiscordAppState.c_str();
-
-    discordPresence.details =
-        (!m_strDiscordAppCustomDetails.empty() || !m_bDisallowCustomDetails) ? m_strDiscordAppCustomDetails.c_str() : m_strDiscordAppDetails.c_str();
+    discordPresence.state = m_strDiscordAppState.c_str();
+    discordPresence.details = GENESIS_BRAND_NAME;
     discordPresence.startTimestamp = m_uiDiscordAppStart;
-    discordPresence.endTimestamp = m_uiDiscordAppEnd;
+    discordPresence.endTimestamp = 0;
     discordPresence.instance = 0;
 
-    DiscordButton buttons[2]{0};
-    if (m_aButtons)
-    {
-        buttons[0].label = std::get<0>(*m_aButtons).first.c_str();
-        buttons[0].url = std::get<0>(*m_aButtons).second.c_str();
-        buttons[1].label = std::get<1>(*m_aButtons).first.c_str();
-        buttons[1].url = std::get<1>(*m_aButtons).second.c_str();
-
-        discordPresence.buttons = buttons;
-    }
-
-    discordPresence.partySize = (m_bDisallowCustomDetails) ? m_iPlayersCount : m_iPartySize;
-    discordPresence.partyMax = (m_bDisallowCustomDetails) ? m_iMaxPlayers : m_iPartyMax;
+    discordPresence.partySize = 0;
+    discordPresence.partyMax = 0;
 
     Discord_UpdatePresence(&discordPresence);
     m_bUpdateRichPresence = false;

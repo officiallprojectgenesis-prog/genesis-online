@@ -2237,8 +2237,7 @@ private:
                     strNick = "GenesisPlayer";
                 g_pCore->GetDiscord()->SetAssetLargeData(GENESIS_DISCORD_LARGE_IMAGE, GENESIS_DISCORD_LARGE_TEXT);
                 g_pCore->GetDiscord()->SetPresenceDetails(GENESIS_BRAND_NAME, false);
-                g_pCore->GetDiscord()->SetPresenceState(
-                    g_pCore->IsConnected() ? SString("Playing as %s", strNick.c_str()).c_str() : SString("Main Menu (%s)", strNick.c_str()).c_str(), false);
+                g_pCore->GetDiscord()->SetPresenceState(strNick.c_str(), false);
                 g_pCore->GetDiscord()->SetPresenceStartTimestamp(time(nullptr));
             }
         }

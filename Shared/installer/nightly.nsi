@@ -3017,7 +3017,7 @@ Function MTACreateShortсut
 		0 \
 		SW_SHOWNORMAL \
 		"" \
-		"Play Multi Theft Auto: San Andreas"
+		"Play Project Genesis"
 	${If} ${Errors}
 		${LogText} "Error creating shortcut for EXE $2"
 	${EndIf}

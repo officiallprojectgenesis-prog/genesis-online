@@ -295,7 +295,7 @@ jobs:
           # Resolve the prerequisite once and pass an absolute path to NSIS.
           $vc2010Installer = (Resolve-Path 'Build/runtime-prerequisites/vcredist_x86.exe').Path
           $outputDirectory = Join-Path $PWD 'InstallerOutput'
-          $outputPath = Join-Path $outputDirectory 'MTA-Neon-Setup.exe'
+          $outputPath = Join-Path $outputDirectory 'Project-Genesis-Setup.exe'
 
           $requiredInputs = @(
             'Multi Theft Auto.exe',
@@ -410,7 +410,7 @@ jobs:
           }
 
           if (-not (Test-Path -LiteralPath $outputPath -PathType Leaf)) {
-            throw 'NSIS did not produce MTA-Neon-Setup.exe'
+            throw 'NSIS did not produce Project-Genesis-Setup.exe'
           }
 
           & 7z t $outputPath
@@ -526,8 +526,8 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: matrix.platform == 'win32'
         with:
-          name: MTA-Neon-Windows-Installer
-          path: InstallerOutput/MTA-Neon-Setup.exe
+          name: Project-Genesis-Windows-Installer
+          path: InstallerOutput/Project-Genesis-Setup.exe
           if-no-files-found: error
           retention-days: 14
 

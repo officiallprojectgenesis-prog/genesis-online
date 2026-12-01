@@ -70,7 +70,6 @@ export function MainMenu(props: MainMenuProps) {
           { id: 'resume', label: t('main.resumeGame'), description: 'Return to game', badge: 'ESC', icon: 'resume', action: props.onResume },
           { id: 'quick-connect', label: 'Reconnect', description: 'Reconnect to Project Genesis', icon: 'play', action: props.onQuickConnect },
           { id: 'settings', label: t('common.settings'), description: 'Audio, video and controls', icon: 'settings', action: props.onSettings },
-          { id: 'disconnect', label: t('common.disconnect'), description: 'Leave current server', icon: 'disconnect', action: props.onDisconnect },
           { id: 'quit', label: t('main.quitGame'), description: 'Close the game client', variant: 'quit', icon: 'quit', action: props.onQuit },
         ]
       : [
