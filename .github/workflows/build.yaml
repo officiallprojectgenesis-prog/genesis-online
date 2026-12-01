@@ -1003,3 +1003,59 @@ jobs:
             echo "Removing superseded Neon build release: $stale_tag"
             gh release delete "$stale_tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"
           done
+
+  publish_genesis_release:
+    name: Publish Project Genesis Client Release
+    needs: [release_version, windows]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/custom-server'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Project Genesis Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: Project-Genesis-Windows-Installer
+          path: GenesisReleaseAssets
+
+      - name: Download Project Genesis win32 client files
+        uses: actions/download-artifact@v4
+        with:
+          name: InstallFiles-win32
+          path: GenesisClientFiles
+
+      - name: Package client zip and version.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd GenesisClientFiles && zip -qr ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip .)
+          printf '{\n  "build": %s,\n  "commit": "%s",\n  "installer": "Project-Genesis-Setup.exe",\n  "clientZip": "Project-Genesis-Client-win32.zip"\n}\n' \
+            "${{ github.run_number }}" "${{ github.sha }}" > GenesisReleaseAssets/version.json
+
+      - name: Publish latest Project Genesis Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="genesis-b${{ github.run_number }}"
+          TITLE="Project Genesis Build #${{ github.run_number }}"
+          NOTES="Automated Project Genesis client build from \`${{ github.sha }}\`."
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              GenesisReleaseAssets/Project-Genesis-Setup.exe \
+              GenesisReleaseAssets/Project-Genesis-Client-win32.zip \
+              GenesisReleaseAssets/version.json \
+              --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" \
+              GenesisReleaseAssets/Project-Genesis-Setup.exe \
+              GenesisReleaseAssets/Project-Genesis-Client-win32.zip \
+              GenesisReleaseAssets/version.json \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest \
+              --repo "$GITHUB_REPOSITORY"
+          fi
