@@ -4167,7 +4167,7 @@ void CServerBrowserWeb::Events_OnConsoleMessage(const std::string& message, cons
 
 void CServerBrowserWeb::StartQuickConnect()
 {
-    // [PROJECT: GENESIS] Quick Connect always connects directly to projectgenesis.duckdns.org:30121
+    // [PROJECT: GENESIS] Quick Connect always connects directly to projectgenesis.duckdns.org:22003
     Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, "");
 }
 

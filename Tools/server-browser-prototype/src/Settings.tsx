@@ -329,7 +329,7 @@ function ControlsSettings({ state, onChange, onAction }: SettingsSectionProps) {
     </SettingsGroup>
     <SettingsGroup title="Key bindings" caption="Select any slot, then press a keyboard, mouse or joypad button. Escape clears that slot.">
       <BindEditor rows={state.binds} capture={state.capture} onCapture={(id, slot) => onAction('captureBind', `${id}|${slot}`)} />
-      <ActionRow label="Restore default bindings" description="Replaces user GTA and San Andreas Online bindings with the standard defaults."
+      <ActionRow label="Restore default bindings" description="Replaces user GTA and Project Genesis bindings with the standard defaults."
         button="Load defaults" disabled={false} onAction={() => onAction('resetBinds')} />
     </SettingsGroup>
   </>

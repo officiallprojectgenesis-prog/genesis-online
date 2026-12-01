@@ -121,13 +121,13 @@ Var UninstallExePath
     ; PRODUCT_NAME is identity: it names the uninstall registry key, so renaming it would leave
     ; the previous install as a second Add/Remove Programs entry. PRODUCT_NAME_NO_VER is only
     ; the player-visible name (installer title, Add/Remove Programs DisplayName, page text).
-    !define PRODUCT_NAME "MTA Neon ${0.0}"
-    !define PRODUCT_NAME_NO_VER "San Andreas Online"
-    !define PRODUCT_PUBLISHER "Dryxio"
-    !define PRODUCT_WEB_SITE "https://github.com/Dryxio/san-andreas-online"
+    !define PRODUCT_NAME "Project Genesis ${0.0}"
+    !define PRODUCT_NAME_NO_VER "Project Genesis"
+    !define PRODUCT_PUBLISHER "Project Genesis"
+    !define PRODUCT_WEB_SITE "https://github.com/officiallprojectgenesis-prog/genesis-online"
     !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\MTA Neon ${0.0}.exe"
-    !define PRODUCT_INSTALL_REGKEY "SOFTWARE\MTA Neon\${0.0}"
-    !define PRODUCT_INSTALL_DIR_NAME "MTA Neon"
+    !define PRODUCT_INSTALL_REGKEY "SOFTWARE\Project Genesis\${0.0}"
+    !define PRODUCT_INSTALL_DIR_NAME "Project Genesis"
 !else
     !define PRODUCT_NAME "MTA:SA ${0.0}"
     !define PRODUCT_NAME_NO_VER "MTA:SA"
@@ -147,8 +147,8 @@ Var UninstallExePath
 
 ; MUI Settings
 !define MUI_ABORTWARNING
-!define MUI_ICON        "mta.ico"
-!define MUI_UNICON      "mta.ico"
+!define MUI_ICON        "genesis.ico"
+!define MUI_UNICON      "genesis.ico"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_BITMAP "mta_install_header.bmp"
 !define MUI_HEADERIMAGE_BITMAP_RTL "mta_install_header_rtl.bmp"
@@ -227,16 +227,16 @@ Page custom CustomDirectoryPage CustomDirectoryPageLeave
         !define VI_PRODUCT_VERSION "${0.0.0}.0"
     !endif
     !ifdef MTA_NEON
-        !define VI_PRODUCT_NAME "San Andreas Online"
-        !define VI_COMPANY_NAME "Dryxio"
+        !define VI_PRODUCT_NAME "Project Genesis"
+        !define VI_COMPANY_NAME "Project Genesis"
     !else
         !define VI_PRODUCT_NAME "MTA San Andreas"
         !define VI_COMPANY_NAME "Multi Theft Auto"
     !endif
     !define /date DATE_YEAR "%Y"
     !ifdef MTA_NEON
-        !define VI_LEGAL_COPYRIGHT "(C) 2003 - ${DATE_YEAR} Multi Theft Auto contributors"
-        !define VI_FILE_DESCRIPTION "San Andreas Online Client Installer"
+        !define VI_LEGAL_COPYRIGHT "(C) 2003 - ${DATE_YEAR} Project Genesis / Multi Theft Auto contributors"
+        !define VI_FILE_DESCRIPTION "Project Genesis Client Installer"
     !else
         !define VI_LEGAL_COPYRIGHT "(C) 2003 - ${DATE_YEAR} Multi Theft Auto"
         !ifndef LIGHTBUILD
@@ -3043,11 +3043,9 @@ FunctionEnd
 Function MTAInitFileNamesAndPaths
 	# Shortcuts names
 	!ifdef MTA_NEON
-		; Player-visible names only. The install folder, registry keys and exe names keep
-		; their "MTA Neon" identity; .onInstSuccess removes the pre-rename shortcuts.
-		StrCpy $ClientShortcutName "San Andreas Online"
-		StrCpy $ServerShortcutName "San Andreas Online Server"
-		StrCpy $UninstallShortcutName "Uninstall San Andreas Online"
+		StrCpy $ClientShortcutName "Project Genesis"
+		StrCpy $ServerShortcutName "Project Genesis Server"
+		StrCpy $UninstallShortcutName "Uninstall Project Genesis"
 	!else
 		StrCpy $ClientShortcutName "MTA San Andreas"
 		StrCpy $ServerShortcutName "MTA Server"
@@ -3055,7 +3053,7 @@ Function MTAInitFileNamesAndPaths
 	!endif
 	# Shostcuts paths
 	!ifdef MTA_NEON
-		StrCpy $StartMenuMTAFolderPath "$SMPROGRAMS\San Andreas Online"
+		StrCpy $StartMenuMTAFolderPath "$SMPROGRAMS\Project Genesis"
 	!else
 		StrCpy $StartMenuMTAFolderPath "$SMPROGRAMS\MTA San Andreas ${0.0}"
 	!endif

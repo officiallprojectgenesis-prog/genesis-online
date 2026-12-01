@@ -49,7 +49,7 @@ CConnectManager::~CConnectManager()
     g_pConnectManager = NULL;
 }
 
-// [PROJECT: GENESIS] Enforce single-server hard-lock (projectgenesis.duckdns.org:30121)
+// [PROJECT: GENESIS] Enforce single-server hard-lock (projectgenesis.duckdns.org:22003)
 bool CConnectManager::IsAllowedGenesisTarget(const char* szHost, unsigned short usPort, in_addr* pOutResolvedAddress)
 {
     if (!szHost || !szHost[0] || usPort != GENESIS_SERVER_PORT)
@@ -77,7 +77,7 @@ bool CConnectManager::ValidateConnectionTarget(const char* szHost, unsigned shor
 {
     assert(szHost);
 
-    // [PROJECT: GENESIS] Refuse any target that does not match projectgenesis.duckdns.org:30121
+    // [PROJECT: GENESIS] Refuse any target that does not match projectgenesis.duckdns.org:22003
     in_addr targetAddress{};
     if (!IsAllowedGenesisTarget(szHost, usPort, &targetAddress))
     {
@@ -132,7 +132,7 @@ bool CConnectManager::Connect(const char* szHost, unsigned short usPort, const c
         return false;
     }
 
-    // [PROJECT: GENESIS] Refuse any connection attempt outside projectgenesis.duckdns.org:30121
+    // [PROJECT: GENESIS] Refuse any connection attempt outside projectgenesis.duckdns.org:22003
     if (!IsAllowedGenesisTarget(szHost, usPort, &targetAddress))
     {
         CCore::GetSingleton().FailNativeWorldStartupBeforeActive("connection target refused by single-server lock");

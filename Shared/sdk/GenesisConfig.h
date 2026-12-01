@@ -16,7 +16,7 @@
 
 // [PROJECT: GENESIS] Hard-locked target server
 #define GENESIS_SERVER_HOST        "projectgenesis.duckdns.org"
-#define GENESIS_SERVER_PORT        30121
+#define GENESIS_SERVER_PORT        22003
 
 // [PROJECT: GENESIS] Discord Rich Presence configuration
 #define GENESIS_DISCORD_APP_ID      "1381148146637213736"

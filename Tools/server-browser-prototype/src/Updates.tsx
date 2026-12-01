@@ -96,9 +96,9 @@ export function Updates({ buildNumber, onClose }: UpdatesProps) {
 
       <header className="updates-header">
         <div>
-          <span className="updates-header__eyebrow">San Andreas Online</span>
+          <span className="updates-header__eyebrow">Project Genesis</span>
           <h1>What’s new</h1>
-          <p>The latest San Andreas Online changes, without the technical noise.</p>
+          <p>The latest Project Genesis changes, without the technical noise.</p>
         </div>
         <button
           type="button"
@@ -176,7 +176,7 @@ export function Updates({ buildNumber, onClose }: UpdatesProps) {
       </div>
 
       <footer className="updates-controls">
-        <span>San Andreas Online release notes</span>
+        <span>Project Genesis release notes</span>
         <span><kbd>↑</kbd><kbd>↓</kbd> Change release&nbsp;&nbsp; <kbd>Esc</kbd> Back</span>
       </footer>
     </main>

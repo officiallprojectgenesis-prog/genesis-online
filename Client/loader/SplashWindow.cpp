@@ -279,14 +279,14 @@ bool Splash::CreateDeviceResources()
                     }
                 }
 
-                // Cinematic dark vignette overlay so text & logo pop cleanly
+                // Refined obsidian vignette overlay matching Project Genesis / esc theme
                 Gdiplus::LinearGradientBrush vignette(
                     Gdiplus::Point(0, 0), Gdiplus::Point(0, m_height),
-                    Gdiplus::Color(150, 4, 9, 7), Gdiplus::Color(242, 4, 9, 7));
+                    Gdiplus::Color(175, 8, 7, 6), Gdiplus::Color(246, 8, 7, 6));
                 g.FillRectangle(&vignette, 0, 0, m_width, m_height);
 
-                // Subtle 1px emerald border
-                Gdiplus::Pen borderPen(Gdiplus::Color(110, 16, 185, 129), 1.0f);
+                // Subtle glass 1px border
+                Gdiplus::Pen borderPen(Gdiplus::Color(48, 255, 255, 255), 1.0f);
                 g.DrawRectangle(&borderPen, 0.5f, 0.5f, static_cast<float>(m_width - 1), static_cast<float>(m_height - 1));
 
                 // Load embedded genesis_logo.png from RCDATA
@@ -326,9 +326,9 @@ bool Splash::CreateDeviceResources()
                 const float padY = static_cast<float>(m_height) * 0.085f;
                 const float badgeSize = static_cast<float>(m_height) * 0.21f;
 
-                // Top-left logo badge
-                Gdiplus::SolidBrush badgeBg(Gdiplus::Color(215, 6, 12, 9));
-                Gdiplus::Pen        badgePen(Gdiplus::Color(140, 16, 185, 129), 1.2f);
+                // Top-left logo badge (obsidian glass card)
+                Gdiplus::SolidBrush badgeBg(Gdiplus::Color(215, 18, 16, 15));
+                Gdiplus::Pen        badgePen(Gdiplus::Color(55, 255, 255, 255), 1.0f);
                 g.FillRectangle(&badgeBg, padX, padY, badgeSize, badgeSize);
                 g.DrawRectangle(&badgePen, padX, padY, badgeSize, badgeSize);
 
@@ -344,24 +344,24 @@ bool Splash::CreateDeviceResources()
                 rightFmt.SetAlignment(Gdiplus::StringAlignmentFar);
                 rightFmt.SetLineAlignment(Gdiplus::StringAlignmentNear);
 
-                Gdiplus::SolidBrush whiteBrush(Gdiplus::Color(255, 244, 250, 246));
-                Gdiplus::SolidBrush emeraldBrush(Gdiplus::Color(255, 16, 185, 129));
-                Gdiplus::SolidBrush mutedBrush(Gdiplus::Color(255, 167, 184, 176));
+                Gdiplus::SolidBrush whiteBrush(Gdiplus::Color(255, 245, 245, 244));
+                Gdiplus::SolidBrush accentBrush(Gdiplus::Color(255, 231, 229, 228));
+                Gdiplus::SolidBrush mutedBrush(Gdiplus::Color(255, 140, 134, 128));
 
                 // Top-right brand mark
                 Gdiplus::Font  topSubFont(&fontFamily, static_cast<float>(m_height) * 0.042f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
-                Gdiplus::Font  topMainFont(&fontFamily, static_cast<float>(m_height) * 0.105f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+                Gdiplus::Font  topMainFont(&fontFamily, static_cast<float>(m_height) * 0.105f, Gdiplus::FontStyleBoldItalic, Gdiplus::UnitPixel);
                 Gdiplus::Font  topTagFont(&fontFamily, static_cast<float>(m_height) * 0.036f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
                 const float    rightW = static_cast<float>(m_width) * 0.55f;
                 const float    rightX = static_cast<float>(m_width) - padX - rightW;
 
-                g.DrawString(L"P R O J E C T", -1, &topSubFont, Gdiplus::RectF(rightX, padY, rightW, 20.0f), &rightFmt, &whiteBrush);
+                g.DrawString(L"P R O J E C T", -1, &topSubFont, Gdiplus::RectF(rightX, padY, rightW, 20.0f), &rightFmt, &mutedBrush);
                 g.DrawString(L"GENESIS", -1, &topMainFont, Gdiplus::RectF(rightX, padY + static_cast<float>(m_height) * 0.042f, rightW, 36.0f),
-                             &rightFmt, &emeraldBrush);
-                g.DrawString(L"GEORGIAN ROLEPLAY SERVER", -1, &topTagFont,
+                             &rightFmt, &whiteBrush);
+                g.DrawString(L"GENESIS RP", -1, &topTagFont,
                              Gdiplus::RectF(rightX, padY + static_cast<float>(m_height) * 0.155f, rightW, 16.0f), &rightFmt, &mutedBrush);
 
-                // Bottom-left Loading... + Project Genesis Online
+                // Bottom-left Loading... + Project Genesis
                 Gdiplus::StringFormat leftFmt;
                 leftFmt.SetAlignment(Gdiplus::StringAlignmentNear);
                 leftFmt.SetLineAlignment(Gdiplus::StringAlignmentNear);
@@ -370,13 +370,9 @@ bool Splash::CreateDeviceResources()
                 Gdiplus::Font loadSmallFont(&fontFamily, static_cast<float>(m_height) * 0.062f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
                 g.DrawString(L"Loading...", -1, &loadSmallFont, Gdiplus::RectF(padX, bottomTextY, 240.0f, 24.0f), &leftFmt, &mutedBrush);
 
-                Gdiplus::Font headlineFont(&fontFamily, static_cast<float>(m_height) * 0.115f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
-                g.DrawString(L"Project Genesis", -1, &headlineFont,
-                             Gdiplus::RectF(padX, bottomTextY + static_cast<float>(m_height) * 0.075f, 340.0f, 40.0f), &leftFmt, &whiteBrush);
-                g.DrawString(L"Online", -1, &headlineFont,
-                             Gdiplus::RectF(padX + static_cast<float>(m_width) * 0.445f, bottomTextY + static_cast<float>(m_height) * 0.075f, 160.0f,
-                                            40.0f),
-                             &leftFmt, &emeraldBrush);
+                Gdiplus::Font headlineFont(&fontFamily, static_cast<float>(m_height) * 0.115f, Gdiplus::FontStyleBoldItalic, Gdiplus::UnitPixel);
+                g.DrawString(L"PROJECT GENESIS", -1, &headlineFont,
+                             Gdiplus::RectF(padX, bottomTextY + static_cast<float>(m_height) * 0.075f, 420.0f, 40.0f), &leftFmt, &whiteBrush);
             }
             Gdiplus::GdiplusShutdown(gdiplusToken);
         }

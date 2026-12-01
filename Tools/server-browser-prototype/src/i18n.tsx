@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 
 export const DEFAULT_TRANSLATIONS = {
   'route.loadingServerBrowser': 'Loading server browser',
-  'aria.mainMenu': 'San Andreas Online main menu',
+  'aria.mainMenu': 'Project Genesis main menu',
   'aria.mainNavigation': 'Main navigation',
   'aria.chooseLanguage': 'Choose language',
   'aria.serverList': 'Server list',
@@ -20,8 +20,8 @@ export const DEFAULT_TRANSLATIONS = {
   'main.mapEditor': 'Map editor',
   'main.quitGame': 'Quit game',
   'main.identity': 'SA:O account',
-  'main.inGame': 'San Andreas Online — In game',
-  'main.preview': 'San Andreas Online — Preview',
+  'main.inGame': 'Project Genesis — In game',
+  'main.preview': 'Project Genesis — Preview',
   'common.settings': 'Settings',
   'common.disconnect': 'Disconnect',
   'common.about': 'About',
