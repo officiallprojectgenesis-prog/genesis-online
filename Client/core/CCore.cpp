@@ -2878,7 +2878,7 @@ void CCore::DoPostFramePulse()
                 {
                     CCommandFuncs::Connect(szOptionValue);
                 }
-                else if (GetCommandLineOption("autoconnect") != nullptr)
+                else if (GetCommandLineOption("autoconnect") != nullptr || GetCommandLineOption("genesis-launch") != nullptr)
                 {
                     std::string strNick;
                     CVARS_GET("nick", strNick);

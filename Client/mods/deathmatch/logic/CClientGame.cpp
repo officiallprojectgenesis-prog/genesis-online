@@ -1096,8 +1096,20 @@ void CClientGame::DoPulsePostFrame()
             {
                 if (auto pLocalPlayer = g_pClientGame->GetLocalPlayer())
                 {
-                    discord->SetPresenceState(
-                        SString("ID: %u | %s", pLocalPlayer->GetID().Value(), pLocalPlayer->GetNick()).c_str(), false);
+                    SString strAid;
+                    int     iAid = 0;
+                    if (pLocalPlayer->GetCustomDataString("AID", strAid, true) && !strAid.empty())
+                    {
+                        discord->SetPresenceState(SString("AID: %s | %s", strAid.c_str(), pLocalPlayer->GetNick()).c_str(), false);
+                    }
+                    else if (pLocalPlayer->GetCustomDataInt("AID", iAid, true) && iAid > 0)
+                    {
+                        discord->SetPresenceState(SString("AID: %d | %s", iAid, pLocalPlayer->GetNick()).c_str(), false);
+                    }
+                    else
+                    {
+                        discord->SetPresenceState(pLocalPlayer->GetNick(), false);
+                    }
                 }
                 else
                 {

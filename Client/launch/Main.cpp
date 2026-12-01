@@ -314,6 +314,12 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 {
     using namespace mta::launcher;
 
+    // [PROJECT: GENESIS] Only allow launching from the Project Genesis launcher
+    if (!lpCmdLine || (std::strstr(lpCmdLine, "--genesis-launch") == nullptr && std::strstr(lpCmdLine, "-genesis-launch") == nullptr))
+    {
+        return 0;
+    }
+
     // Configure silent error handling
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
