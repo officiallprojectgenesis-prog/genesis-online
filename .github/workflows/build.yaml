@@ -1028,7 +1028,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd GenesisClientFiles && zip -qr ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip .)
+          (cd GenesisClientFiles && zip -qr ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip . \
+            -x "server/*" "tests/*" "redist/*" "MTA/netc_d.dll" "MTA/d3dcompiler_47.maetro.dll" "MTA/CEF/locales/*" \
+            && zip -q ../GenesisReleaseAssets/Project-Genesis-Client-win32.zip "MTA/CEF/locales/en-US.pak")
           printf '{\n  "build": %s,\n  "commit": "%s",\n  "installer": "Project-Genesis-Setup.exe",\n  "clientZip": "Project-Genesis-Client-win32.zip"\n}\n' \
             "${{ github.run_number }}" "${{ github.sha }}" > GenesisReleaseAssets/version.json
 
