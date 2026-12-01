@@ -12,7 +12,7 @@
 #include <mutex>
 #include <string>
 
-struct NetServerPlayerID;
+class NetServerPlayerID;
 class NetBitStreamInterface;
 
 class CPacketLogger

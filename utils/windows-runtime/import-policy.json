@@ -24,6 +24,7 @@
     "esent.dll",
     "fontsub.dll",
     "gdi32.dll",
+    "gdiplus.dll",
     "hid.dll",
     "imm32.dll",
     "iphlpapi.dll",
