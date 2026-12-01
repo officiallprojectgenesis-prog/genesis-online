@@ -104,7 +104,7 @@ export function ConnectModals({ connect, onSubmitPassword, onRetry, onDismiss }:
             <div className="genesis-loadscreen__brand">
               <span className="genesis-loadscreen__brand-sub">PROJECT</span>
               <strong className="genesis-loadscreen__brand-main">GENESIS</strong>
-              <span className="genesis-loadscreen__brand-tag">GEORGIAN ROLEPLAY SERVER</span>
+              <span className="genesis-loadscreen__brand-tag">GENESIS RP</span>
             </div>
           </div>
 

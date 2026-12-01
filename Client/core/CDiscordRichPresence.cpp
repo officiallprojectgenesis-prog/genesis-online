@@ -120,7 +120,7 @@ void CDiscordRichPresence::UpdatePresence()
     discordPresence.smallImageText = "";
 
     discordPresence.state = m_strDiscordAppState.c_str();
-    discordPresence.details = GENESIS_BRAND_NAME;
+    discordPresence.details = nullptr;
     discordPresence.startTimestamp = m_uiDiscordAppStart;
     discordPresence.endTimestamp = 0;
     discordPresence.instance = 0;

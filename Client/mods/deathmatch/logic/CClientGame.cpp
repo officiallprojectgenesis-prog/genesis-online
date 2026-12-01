@@ -1113,7 +1113,7 @@ void CClientGame::DoPulsePostFrame()
                 }
                 else
                 {
-                    discord->SetPresenceState("Project : Genesis", false);
+                    discord->SetPresenceState("", false);
                 }
 
                 m_timeLastDiscordStateUpdate = ticks;

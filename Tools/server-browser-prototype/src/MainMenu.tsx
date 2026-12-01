@@ -169,32 +169,44 @@ export function MainMenu(props: MainMenuProps) {
         </header>
 
         <nav className="genesis-menu__nav" aria-label="Main navigation">
-          {items.map((item, index) => {
-            const isSelected = index === selectedIndex
-            const isQuit = item.variant === 'quit'
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`genesis-nav-card${isSelected ? ' genesis-nav-card--active' : ''}${isQuit ? ' genesis-nav-card--quit' : ''}`}
-                aria-current={isSelected ? 'page' : undefined}
-                onMouseEnter={() => setSelectedIndex(index)}
-                onFocus={() => setSelectedIndex(index)}
-                onClick={() => activate(item)}
-              >
-                <span className="genesis-nav-card__icon" aria-hidden="true">
-                  <MenuIcon kind={item.icon} />
-                </span>
-                <span className="genesis-nav-card__content">
-                  <span className="genesis-nav-card__title">{item.label}</span>
-                  <span className="genesis-nav-card__desc">{item.description}</span>
-                </span>
-                {item.badge && (
-                  <span className="genesis-nav-card__badge">{item.badge}</span>
-                )}
-              </button>
-            )
-          })}
+          {props.inGame ? (
+            items.map((item, index) => {
+              const isSelected = index === selectedIndex
+              const isQuit = item.variant === 'quit'
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`genesis-nav-card${isSelected ? ' genesis-nav-card--active' : ''}${isQuit ? ' genesis-nav-card--quit' : ''}`}
+                  aria-current={isSelected ? 'page' : undefined}
+                  onMouseEnter={() => setSelectedIndex(index)}
+                  onFocus={() => setSelectedIndex(index)}
+                  onClick={() => activate(item)}
+                >
+                  <span className="genesis-nav-card__icon" aria-hidden="true">
+                    <MenuIcon kind={item.icon} />
+                  </span>
+                  <span className="genesis-nav-card__content">
+                    <span className="genesis-nav-card__title">{item.label}</span>
+                    <span className="genesis-nav-card__desc">{item.description}</span>
+                  </span>
+                  {item.badge && (
+                    <span className="genesis-nav-card__badge">{item.badge}</span>
+                  )}
+                </button>
+              )
+            })
+          ) : (
+            <div className="genesis-nav-card genesis-nav-card--active" role="status" aria-live="polite">
+              <span className="genesis-nav-card__icon" aria-hidden="true">
+                <MenuIcon kind="play" />
+              </span>
+              <span className="genesis-nav-card__content">
+                <span className="genesis-nav-card__title">Connecting...</span>
+                <span className="genesis-nav-card__desc">Connecting to Project Genesis server</span>
+              </span>
+            </div>
+          )}
         </nav>
       </div>
 
