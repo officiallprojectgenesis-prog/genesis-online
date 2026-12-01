@@ -1057,9 +1057,13 @@ SectionGroup /e "$(INST_SEC_CLIENT)" SECGCLIENT
             SetOutPath "$INSTDIR\MTA\cef\serverbrowser"
             File "${FILES_ROOT}\mta\cef\serverbrowser\index.html"
             File "${FILES_ROOT}\mta\cef\serverbrowser\favicon.svg"
+            File "${FILES_ROOT}\mta\cef\serverbrowser\genesis_logo.png"
 
             SetOutPath "$INSTDIR\MTA\cef\serverbrowser\assets"
             File "${FILES_ROOT}\mta\cef\serverbrowser\assets\*.*"
+
+            SetOutPath "$INSTDIR\MTA\cef\serverbrowser\backgrounds"
+            File "${FILES_ROOT}\mta\cef\serverbrowser\backgrounds\*.*"
 
             SetOutPath "$INSTDIR\MTA\cef\serverbrowser\loadscreens"
             File "${FILES_ROOT}\mta\cef\serverbrowser\loadscreens\*.webp"
