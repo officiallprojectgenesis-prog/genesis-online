@@ -376,7 +376,7 @@ CCore::CCore()
     assert(strcoll("a", "B") > 0);
 
     // Parse the command line
-    const char* pszNoValOptions[] = {"window", "autoconnect", MultiClient::OPTION_NAME, NULL};
+    const char* pszNoValOptions[] = {"window", "autoconnect", "genesis-launch", MultiClient::OPTION_NAME, NULL};
     ParseCommandLine(m_CommandLineOptions, m_szCommandLineArgs, pszNoValOptions);
 
     // Load our settings and localization as early as possible
@@ -2878,7 +2878,7 @@ void CCore::DoPostFramePulse()
                 {
                     CCommandFuncs::Connect(szOptionValue);
                 }
-                else if (GetCommandLineOption("autoconnect") != nullptr || GetCommandLineOption("genesis-launch") != nullptr)
+                else if (GetCommandLineOption("autoconnect") != nullptr)
                 {
                     std::string strNick;
                     CVARS_GET("nick", strNick);
@@ -2886,6 +2886,21 @@ void CCore::DoPostFramePulse()
                         strNick = "GenesisPlayer";
                     GetConnectManager()->Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, strNick.c_str(), "", false, true);
                 }
+            }
+        }
+
+        // [PROJECT: GENESIS] Delay launcher auto-connect until CEF UI and menu subsystems are ready
+        if (m_isNetworkReady && m_menuFrame >= 45 && GetCommandLineOption("genesis-launch") != nullptr)
+        {
+            static bool bGenesisAutoConnectTriggered = false;
+            if (!bGenesisAutoConnectTriggered)
+            {
+                bGenesisAutoConnectTriggered = true;
+                std::string strNick;
+                CVARS_GET("nick", strNick);
+                if (strNick.empty())
+                    strNick = "GenesisPlayer";
+                GetConnectManager()->Connect(GENESIS_SERVER_HOST, GENESIS_SERVER_PORT, strNick.c_str(), "", false, true);
             }
         }
 
