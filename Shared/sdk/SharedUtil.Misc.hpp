@@ -493,6 +493,18 @@ SString SharedUtil::GetMTASABaseDir()
         }
         if (strInstallRoot.empty())
         {
+            // [PROJECT: GENESIS] Prefer the running executable's own install directory before falling back
+            // to HKLM/HKCU registry entries, so stale MTA/Neon/dev installs in another folder never hijack
+            // early loader/netc calls before core.dll is loaded.
+            SString strProcessDir = GetMTAProcessBaseDir();
+            if (!strProcessDir.empty() && SharedUtil::IsUsableMtasaInstallRoot(strProcessDir) && !SharedUtil::IsTemporaryUpdateLaunchPath(strProcessDir))
+            {
+                strInstallRoot = strProcessDir;
+                strInstallRootSource = "process module";
+            }
+        }
+        if (strInstallRoot.empty())
+        {
             HMODULE hCoreModule = nullptr;
     #ifdef MTA_DEBUG
             if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, L"core_d.dll", &hCoreModule))
