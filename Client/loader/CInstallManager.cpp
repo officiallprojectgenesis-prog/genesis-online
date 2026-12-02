@@ -1556,6 +1556,10 @@ SString CInstallManager::_ProcessLayoutChecks()
     {
         SString strMTADataPath = i ? GetMTADataPathCommon() : GetMTADataPath();
 
+        // [PROJECT: GENESIS] Portable launcher installs without NSIS, so create ProgramData dirs if missing.
+        if (!DirectoryExists(strMTADataPath))
+            MakeSureDirExists(strMTADataPath + "/");
+
         if (!DirectoryExists(strMTADataPath))
             ShowLayoutError("[Data directory not present]");  // Can't find directory
 
