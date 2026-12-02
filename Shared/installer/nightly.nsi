@@ -334,7 +334,7 @@ Function .onInit
 
     SetShellVarContext all
 
-    ${LogSetFileName} "$APPDATA\MTA San Andreas All\Common\Installer" "nsis.log"
+    ${LogSetFileName} "$APPDATA\Project Genesis\Common\Installer" "nsis.log"
     ${LogText} "${PRODUCT_VERSION} ${REVISION_TAG}"
     ${LogText} "+Function begin - .onInit"
 
@@ -762,8 +762,8 @@ SectionGroup /e "$(INST_SEC_CLIENT)" SECGCLIENT
         WriteRegStr HKLM "${PRODUCT_INSTALL_REGKEY}" "Last Install Location" $INSTDIR
 
         # Create fixed path data directories
-        CreateDirectory "$APPDATA\MTA San Andreas All\Common"
-        CreateDirectory "$APPDATA\MTA San Andreas All\${0.0}"
+        CreateDirectory "$APPDATA\Project Genesis\Common"
+        CreateDirectory "$APPDATA\Project Genesis\${0.0}"
 
         # Ensure install dir exists so the permissions can be set
         SetOutPath "$INSTDIR\MTA"
@@ -775,7 +775,7 @@ SectionGroup /e "$(INST_SEC_CLIENT)" SECGCLIENT
 
         #############################################################
         # Make the directory "$INSTDIR" read write accessible by all users
-        # Make the directory "$APPDATA\MTA San Andreas All" read write accessible by all users
+        # Make the directory "$APPDATA\Project Genesis" read write accessible by all users
         # Make the directory "$GTA_DIR" read write accessible by all users
 
         ${If} ${AtLeastWinVista}
@@ -814,8 +814,8 @@ SectionGroup /e "$(INST_SEC_CLIENT)" SECGCLIENT
                 FastPerms::FullAccessPlox "$INSTDIR\server" "($PermissionsGroup)"
                 FastPerms::FullAccessPlox "$INSTDIR\skins" "($PermissionsGroup)"
             ${EndIf}
-            ${LogText} "FullAccess $APPDATA\MTA San Andreas All"
-            FastPerms::FullAccessPlox "$APPDATA\MTA San Andreas All" "($PermissionsGroup)"
+            ${LogText} "FullAccess $APPDATA\Project Genesis"
+            FastPerms::FullAccessPlox "$APPDATA\Project Genesis" "($PermissionsGroup)"
 
             # Remove MTA virtual store
             StrCpy $0 $INSTDIR
@@ -1422,9 +1422,9 @@ Section Uninstall
         Delete "$INSTDIR\MTA\*.bin"
 
         !ifndef MTA_NEON
-            RmDir /r "$APPDATA\MTA San Andreas All\${0.0}"
-            ; Delete "$APPDATA\MTA San Andreas All" if "Common" is the only directory in it.
-            ${RmDirWithSingleChildDir} "$APPDATA\MTA San Andreas All" "Common"
+            RmDir /r "$APPDATA\Project Genesis\${0.0}"
+            ; Delete "$APPDATA\Project Genesis" if "Common" is the only directory in it.
+            ${RmDirWithSingleChildDir} "$APPDATA\Project Genesis" "Common"
         !endif
 
         DeleteRegKey ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}"
@@ -1501,7 +1501,7 @@ Section Uninstall
         DeleteRegValue HKCR "Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\MTA\bootstrap.exe.ApplicationCompany"
         DeleteRegValue HKCR "Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\server\MTA Server64.exe.FriendlyAppName"
         DeleteRegValue HKCR "Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\server\MTA Server64.exe.ApplicationCompany"
-        DeleteRegValue HKCR "Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$APPDATA\MTA San Andreas All\${0.0}\GTA San Andreas\gta_sa.exe.FriendlyAppName"
+        DeleteRegValue HKCR "Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$APPDATA\Project Genesis\${0.0}\GTA San Andreas\gta_sa.exe.FriendlyAppName"
         DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store" "$INSTDIR\Multi Theft Auto.exe"
         DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store" "$INSTDIR\server\MTA Server64.exe"
         DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store" "$INSTDIR\Uninstall.exe"
@@ -1538,7 +1538,7 @@ Section Uninstall
         SimpleFC::RemoveApplication "$INSTDIR\Multi Theft Auto.exe"
         SimpleFC::RemoveApplication "$INSTDIR\server\MTA Server64.exe"
         SimpleFC::RemoveApplication "$INSTDIR\Uninstall.exe"
-        SimpleFC::RemoveApplication "$APPDATA\MTA San Andreas All\${0.0}\GTA San Andreas\gta_sa.exe"
+        SimpleFC::RemoveApplication "$APPDATA\Project Genesis\${0.0}\GTA San Andreas\gta_sa.exe"
 
         SetAutoClose true
 SectionEnd
@@ -2057,8 +2057,8 @@ Function RemoveVirtualStore
         ${LogText} "No VirtualStore detected at $3"
     ${EndIf}
 
-    ; Also remove VirtualStore\ProgramData\MTA San Andreas All
-    StrCpy $3 "$LOCALAPPDATA\VirtualStore\ProgramData\MTA San Andreas All"
+    ; Also remove VirtualStore\ProgramData\Project Genesis
+    StrCpy $3 "$LOCALAPPDATA\VirtualStore\ProgramData\Project Genesis"
     ${If} ${FileExists} $3
         ${LogText} "Removing $3"
         RmDir /r "$3"
@@ -2940,7 +2940,7 @@ FunctionEnd
 ; Out $NetMsgURL = URL
 Function NetComposeURL
     ${If} $NetMsgURL == ""
-        IfFileExists "$APPDATA\MTA San Andreas All" 0 skip
+        IfFileExists "$APPDATA\Project Genesis" 0 skip
             StrCpy $NetPrevInfo "$NetPrevInfo&pp=1"
         skip:
         StrCpy $NetPrevInfo "$NetPrevInfo&ver=${0.0.0}"
