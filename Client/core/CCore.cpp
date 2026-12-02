@@ -376,7 +376,7 @@ CCore::CCore()
     assert(strcoll("a", "B") > 0);
 
     // Parse the command line
-    const char* pszNoValOptions[] = {"window", "autoconnect", "genesis-launch", MultiClient::OPTION_NAME, NULL};
+    const char* pszNoValOptions[] = {"window", "autoconnect", "genesis-launch", "-genesis-launch", MultiClient::OPTION_NAME, NULL};
     ParseCommandLine(m_CommandLineOptions, m_szCommandLineArgs, pszNoValOptions);
 
     // Load our settings and localization as early as possible
@@ -2890,7 +2890,10 @@ void CCore::DoPostFramePulse()
         }
 
         // [PROJECT: GENESIS] Delay launcher auto-connect until CEF UI and menu subsystems are ready
-        if (m_isNetworkReady && m_menuFrame >= 45 && GetCommandLineOption("genesis-launch") != nullptr)
+        const bool bHasGenesisLaunch = GetCommandLineOption("genesis-launch") != nullptr ||
+                                       GetCommandLineOption("-genesis-launch") != nullptr ||
+                                       (m_szCommandLineArgs && strstr(m_szCommandLineArgs, "genesis-launch") != nullptr);
+        if (m_isNetworkReady && m_menuFrame >= 45 && bHasGenesisLaunch)
         {
             static bool bGenesisAutoConnectTriggered = false;
             if (!bGenesisAutoConnectTriggered)

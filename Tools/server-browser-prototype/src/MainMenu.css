@@ -1155,6 +1155,42 @@
   flex-direction: column;
 }
 
+.genesis-menu--centered .genesis-menu__vignette {
+  background:
+    radial-gradient(ellipse 68% 62% at 50% 48%, rgba(147, 197, 179, 0.06) 0%, rgba(7, 9, 11, 0.9) 76%),
+    linear-gradient(180deg, rgba(7, 9, 11, 0.72) 0%, transparent 28%, rgba(7, 9, 11, 0.94) 100%);
+}
+
+.genesis-menu--centered .genesis-menu__sidebar {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(400px, 88vw);
+  align-items: center;
+  text-align: center;
+}
+
+.genesis-menu--centered .genesis-menu__brand {
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.genesis-menu--centered .genesis-menu__logo {
+  width: 68px;
+  height: 68px;
+}
+
+.genesis-menu--centered .genesis-menu__nav {
+  width: 100%;
+}
+
+.genesis-menu--centered .genesis-connecting-card {
+  justify-content: center;
+  text-align: left;
+  padding: 14px 20px;
+}
+
 .genesis-menu__brand {
   display: flex;
   align-items: center;

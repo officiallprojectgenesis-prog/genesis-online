@@ -791,14 +791,13 @@ void CMainMenu::Update()
             m_ServerBrowser.SetVisible(false);
         if (!m_pServerBrowserWeb->DoPulse())
         {
-            // A deferred CEF startup failure must restore the established
-            // menu instead of leaving the native placeholder on screen.
             delete m_pServerBrowserWeb;
             m_pServerBrowserWeb = nullptr;
-            m_pFiller->SetVisible(m_bIsVisible);
-            m_pFiller2->SetVisible(m_bIsVisible);
-            m_pCanvas->SetVisible(m_bIsVisible);
-            m_pBackground->SetVisible(m_bIsVisible);
+            // [PROJECT: GENESIS] Never show legacy MTA:SA CEGUI menu
+            m_pFiller->SetVisible(false);
+            m_pFiller2->SetVisible(false);
+            m_pCanvas->SetVisible(false);
+            m_pBackground->SetVisible(false);
         }
     }
 }
@@ -906,15 +905,11 @@ void CMainMenu::SetVisible(bool bVisible, bool bOverlay, bool bFrameDelay)
         m_bFrameDelay = bFrameDelay;
         SetMenuUnhovered();
 
-        // The web shell owns the main-menu presentation. Showing the legacy
-        // canvas here exposes its MTA banner for one frame before Update()
-        // hides it, which is especially visible when opening the pause menu.
-        // Keep the established widgets available only for the CEF fallback.
-        const bool showLegacyMenu = m_pServerBrowserWeb == nullptr;
-        m_pFiller->SetVisible(showLegacyMenu);
-        m_pFiller2->SetVisible(showLegacyMenu);
-        m_pCanvas->SetVisible(showLegacyMenu);
-        m_pBackground->SetVisible(showLegacyMenu);
+        // [PROJECT: GENESIS] Permanently hide legacy MTA:SA CEGUI menu
+        m_pFiller->SetVisible(false);
+        m_pFiller2->SetVisible(false);
+        m_pCanvas->SetVisible(false);
+        m_pBackground->SetVisible(false);
     }
 
     m_bHideGame = !bOverlay;

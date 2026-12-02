@@ -148,7 +148,7 @@ export function MainMenu(props: MainMenuProps) {
   }, [items, selectedIndex])
 
   return (
-    <main className={`main-menu genesis-menu${props.inGame ? ' main-menu--ingame' : ''}`}>
+    <main className={`main-menu genesis-menu${props.inGame ? ' main-menu--ingame' : ''}${!showMenu ? ' genesis-menu--centered' : ''}`}>
       {!props.inGame && (
         <div className="main-menu__art" aria-hidden="true">
           <img
