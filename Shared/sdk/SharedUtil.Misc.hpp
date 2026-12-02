@@ -1140,34 +1140,51 @@ static SString MakeVersionRegistryPath(const SString& strVersion, const SString&
 // Get/set registry values for the current version
 void SharedUtil::SetRegistryValue(const SString& strPath, const SString& strName, const SString& strValue, bool bFlush)
 {
-    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath(GetMajorVersionString(), strPath), strName, strValue, bFlush);
+    const SString strKey = MakeVersionRegistryPath(GetMajorVersionString(), strPath);
+    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, strKey, strName, strValue, bFlush);
+    WriteRegistryStringValue(HKEY_CURRENT_USER, strKey, strName, strValue, bFlush);
 }
 
 SString SharedUtil::GetRegistryValue(const SString& strPath, const SString& strName, int* iResult /*= nullptr*/)
 {
-    return ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath(GetMajorVersionString(), strPath), strName, iResult);
+    const SString strKey = MakeVersionRegistryPath(GetMajorVersionString(), strPath);
+    SString       strValue = ReadRegistryStringValue(HKEY_LOCAL_MACHINE, strKey, strName, iResult);
+    if (strValue.empty())
+        strValue = ReadRegistryStringValue(HKEY_CURRENT_USER, strKey, strName, iResult);
+    return strValue;
 }
 
 bool SharedUtil::RemoveRegistryKey(const SString& strPath)
 {
-    return DeleteRegistryKey(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath(GetMajorVersionString(), strPath));
+    const SString strKey = MakeVersionRegistryPath(GetMajorVersionString(), strPath);
+    const bool    bHklm = DeleteRegistryKey(HKEY_LOCAL_MACHINE, strKey);
+    const bool    bHkcu = DeleteRegistryKey(HKEY_CURRENT_USER, strKey);
+    return bHklm || bHkcu;
 }
 
 // Get/set registry values for a version
 void SharedUtil::SetVersionRegistryValue(const SString& strVersion, const SString& strPath, const SString& strName, const SString& strValue)
 {
-    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath(strVersion, strPath), strName, strValue);
+    const SString strKey = MakeVersionRegistryPath(strVersion, strPath);
+    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, strKey, strName, strValue);
+    WriteRegistryStringValue(HKEY_CURRENT_USER, strKey, strName, strValue);
 }
 
 SString SharedUtil::GetVersionRegistryValue(const SString& strVersion, const SString& strPath, const SString& strName, int* iResult /*= nullptr*/)
 {
-    return ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath(strVersion, strPath), strName, iResult);
+    const SString strKey = MakeVersionRegistryPath(strVersion, strPath);
+    SString       strValue = ReadRegistryStringValue(HKEY_LOCAL_MACHINE, strKey, strName, iResult);
+    if (strValue.empty())
+        strValue = ReadRegistryStringValue(HKEY_CURRENT_USER, strKey, strName, iResult);
+    return strValue;
 }
 
 // Get/set registry values for all versions (common)
 void SharedUtil::SetCommonRegistryValue(const SString& strPath, const SString& strName, const SString& strValue)
 {
-    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath("Common", strPath), strName, strValue);
+    const SString strKey = MakeVersionRegistryPath("Common", strPath);
+    WriteRegistryStringValue(HKEY_LOCAL_MACHINE, strKey, strName, strValue);
+    WriteRegistryStringValue(HKEY_CURRENT_USER, strKey, strName, strValue);
 }
 
 SString SharedUtil::GetCommonRegistryValue(const SString& strPath, const SString& strName, int* iResult /*= nullptr*/)
