@@ -465,7 +465,7 @@ SString CInstallManager::_ChangeToAdmin()
     if (!IsUserAdmin())
     {
         MessageBoxUTF8(NULL,
-                       SString(_("San Andreas Online needs Administrator access for the following task:\n\n  '%s'\n\nPlease confirm in the next window."),
+                       SString(_("Project Genesis needs Administrator access for the following task:\n\n  '%s'\n\nPlease confirm in the next window."),
                                *m_strAdminReason),
                        "San Andreas Online", MB_OK | MB_ICONINFORMATION | MB_TOPMOST);
         SetIsBlockingUserProcess();
@@ -1799,6 +1799,13 @@ SString CInstallManager::_ProcessNeonServiceMigration()
 
     if (IsNeonServiceMigrationComplete())
         return "ok";
+
+    // [PROJECT: GENESIS] If the anti-cheat service is already healthy, mark migration complete without UAC.
+    if (CheckService(CHECK_SERVICE_PRE_GAME))
+    {
+        MarkNeonServiceMigrationComplete();
+        return "ok";
+    }
 
     if (!IsUserAdmin())
     {

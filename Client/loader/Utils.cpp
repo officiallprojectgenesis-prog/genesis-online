@@ -1319,7 +1319,7 @@ void RelaunchAsAdmin(const SString& strCmdLine, const SString& strReason)
     HideSplash();
     AddReportLog(7115, SString("Loader - Request to elevate privileges (%s)", *strReason));
     MessageBoxUTF8(
-        NULL, SString(_("San Andreas Online needs Administrator access for the following task:\n\n  '%s'\n\nPlease confirm in the next window."), *strReason),
+        NULL, SString(_("Project Genesis needs Administrator access for the following task:\n\n  '%s'\n\nPlease confirm in the next window."), *strReason),
         "San Andreas Online", MB_OK | MB_ICONINFORMATION | MB_TOPMOST);
     ReleaseSingleInstanceMutex();
     ShellExecuteNonBlocking("runas", PathJoin(GetMTASAPath(), MTA_EXE_NAME), strCmdLine);
