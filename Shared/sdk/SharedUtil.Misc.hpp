@@ -1172,15 +1172,23 @@ void SharedUtil::SetCommonRegistryValue(const SString& strPath, const SString& s
 
 SString SharedUtil::GetCommonRegistryValue(const SString& strPath, const SString& strName, int* iResult /*= nullptr*/)
 {
+    SString strValue;
     #ifdef MTA_NEON
     // Every Neon game-path consumer is 32-bit, and the installer grants standard
     // users write access to that view. Reading it explicitly prevents a stale,
     // unwritable 64-bit value from forcing the GTA selector on every launch.
     if (strName == GetGTAPathRegistryValueName())
-        return ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath("Common", strPath), strName, iResult, KEY_WOW64_32KEY);
+        strValue = ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath("Common", strPath), strName, iResult, KEY_WOW64_32KEY);
     #endif
 
-    return ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath("Common", strPath), strName, iResult);
+    if (strValue.empty())
+        strValue = ReadRegistryStringValue(HKEY_LOCAL_MACHINE, MakeVersionRegistryPath("Common", strPath), strName, iResult);
+
+    // [PROJECT: GENESIS] Non-admin external launcher writes Common values (e.g. GTA:SA Path) to HKCU.
+    if (strValue.empty())
+        strValue = ReadRegistryStringValue(HKEY_CURRENT_USER, MakeVersionRegistryPath("Common", strPath), strName, iResult);
+
+    return strValue;
 }
 
 // Neon must not share its selected GTA installation with official MTA clients.
