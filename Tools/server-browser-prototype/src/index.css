@@ -17,18 +17,18 @@
 }
 
 :root {
-  --black: #030403;
-  --paper: #f6f4ed;
-  --paper-dim: #d7d8d3;
-  --blue: #b6d4fb;
-  --blue-muted: #8ea3b4;
-  --cream: #f0d98d;
-  --green: #a8b89a;
-  --danger: #d07970;
-  --surface: rgba(8, 10, 10, 0.88);
-  --surface-strong: rgba(7, 9, 9, 0.96);
-  --line: rgba(213, 218, 216, 0.2);
-  --line-strong: rgba(240, 217, 141, 0.56);
+  --black: #07090b;
+  --paper: #f8fafc;
+  --paper-dim: #cbd5e1;
+  --blue: #93c5b3;
+  --blue-muted: #94a3b8;
+  --cream: #93c5b3;
+  --green: #93c5b3;
+  --danger: #f87171;
+  --surface: rgba(12, 16, 20, 0.88);
+  --surface-strong: rgba(7, 9, 11, 0.96);
+  --line: rgba(148, 163, 184, 0.16);
+  --line-strong: rgba(147, 197, 179, 0.55);
   --radius: 10px;
   --font-display: 'SA Pricedown', Impact, sans-serif;
   --font-menu: 'SA Bank Gothic', 'Arial Narrow', 'Noto Sans', Arial, sans-serif;

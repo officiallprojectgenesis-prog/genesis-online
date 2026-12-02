@@ -1251,19 +1251,19 @@
 }
 
 .setting-row__desc {
-  color: #8c8680;
+  color: #94a3b8;
 }
 
 .settings-toggle {
-  color: #8c8680;
+  color: #94a3b8;
 }
 
 .settings-toggle span {
   width: 40px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow: none;
 }
 
@@ -1272,41 +1272,41 @@
   left: 3px;
   width: 14px;
   height: 14px;
-  background: #8c8680;
+  background: #94a3b8;
   box-shadow: none;
 }
 
 .settings-toggle[aria-checked='true'] {
-  color: #f5f5f4;
+  color: #f8fafc;
 }
 
 .settings-toggle[aria-checked='true'] span {
-  border-color: rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(147, 197, 179, 0.6);
+  background: rgba(147, 197, 179, 0.24);
 }
 
 .settings-toggle[aria-checked='true'] span::after {
-  background: #ffffff;
+  background: #93c5b3;
   transform: translateX(18px);
 }
 
 .settings-range input[type='range'] {
   height: 6px;
   border: 0;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(148, 163, 184, 0.16);
   border-radius: 999px;
 }
 
 .settings-range input[type='range']::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
-  border: 2px solid #080706;
-  background: #f5f5f4;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+  border: 2px solid #07090b;
+  background: #93c5b3;
+  box-shadow: 0 0 8px rgba(147, 197, 179, 0.35);
 }
 
 .settings-range output {
-  color: #e7e5e4;
+  color: #e2e8f0;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1315,27 +1315,27 @@
 .settings-text,
 .settings-domains input,
 .settings-bind__key {
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 8px;
-  background: #12100f;
-  color: #f5f5f4;
+  background: #0c1014;
+  color: #f8fafc;
 }
 
 .setting-row select:hover,
 .setting-row select:focus-visible,
 .settings-bind__key:hover {
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgba(147, 197, 179, 0.45);
 }
 
 .settings-bind__key--capture {
-  border-color: #fbbf24;
-  background: rgba(251, 191, 36, 0.12);
-  color: #fde68a;
+  border-color: #93c5b3;
+  background: rgba(147, 197, 179, 0.14);
+  color: #b7e1d1;
 }
 
 .settings__footer {
-  background: rgba(18, 16, 15, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 14, 18, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 10px;
   padding: 12px 20px;
 }
@@ -1349,39 +1349,40 @@
 }
 
 .settings__button--quiet {
-  color: #d6d3d1;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(148, 163, 184, 0.06);
 }
 
 .settings__button--quiet:hover,
 .settings__button--quiet:focus-visible {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(147, 197, 179, 0.12);
+  border-color: rgba(147, 197, 179, 0.36);
 }
 
 .settings__button--primary,
 .settings__button--primary:not(:disabled) {
-  color: #080706;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  background: #f5f5f4;
+  color: #f8fafc;
+  border: 1px solid rgba(147, 197, 179, 0.45);
+  background: linear-gradient(135deg, #1d352e 0%, #142420 100%);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 .settings__button--primary:not(:disabled):hover {
-  background: #ffffff;
+  background: linear-gradient(135deg, #25463c 0%, #1a302a 100%);
+  border-color: rgba(147, 197, 179, 0.72);
 }
 
 .settings__button--restart {
-  color: #fde68a;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.12);
+  color: #b7e1d1;
+  border: 1px solid rgba(147, 197, 179, 0.45);
+  background: rgba(147, 197, 179, 0.14);
 }
 
 .settings-confirm__panel {
   border-radius: 14px;
-  background: #181514;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 4px solid #f5f5f4;
+  background: #0c1014;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-left: 4px solid #93c5b3;
 }

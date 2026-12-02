@@ -8,6 +8,8 @@ import './MainMenu.css'
 interface MainMenuProps {
   buildNumber: number
   inGame: boolean
+  connectionLost?: boolean
+  connectionError?: string
   onResume: () => void
   onDisconnect: () => void
   onQuickConnect: () => void
@@ -63,7 +65,8 @@ export function MainMenu(props: MainMenuProps) {
   const previousSelectedIndex = useRef(selectedIndex)
   const visualReadySent = useRef(false)
 
-  // [PROJECT: GENESIS] Clean borderless navigation; server IP is intentionally hidden from UI
+  // [PROJECT: GENESIS] Only ESC pause menu (in-game or after disconnect); pre-game shows Connecting only
+  const showMenu = props.inGame || Boolean(props.connectionLost)
   const items = useMemo<MenuItem[]>(
     () => props.inGame
       ? [
@@ -72,11 +75,13 @@ export function MainMenu(props: MainMenuProps) {
           { id: 'settings', label: t('common.settings'), description: 'Audio, video and controls', icon: 'settings', action: props.onSettings },
           { id: 'quit', label: t('main.quitGame'), description: 'Close the game client', variant: 'quit', icon: 'quit', action: props.onQuit },
         ]
-      : [
-          { id: 'quick-connect', label: 'Play Now', description: 'Connect to Project Genesis', badge: 'ENTER', icon: 'play', action: props.onQuickConnect },
-          { id: 'settings', label: t('common.settings'), description: 'Graphics, audio and keybinds', icon: 'settings', action: props.onSettings },
-          { id: 'quit', label: 'Quit', description: 'Exit to desktop', variant: 'quit', icon: 'quit', action: props.onQuit },
-        ],
+      : props.connectionLost
+        ? [
+            { id: 'quick-connect', label: 'Reconnect', description: 'Reconnect to Project Genesis', badge: 'ENTER', icon: 'play', action: props.onQuickConnect },
+            { id: 'settings', label: t('common.settings'), description: 'Graphics, audio and keybinds', icon: 'settings', action: props.onSettings },
+            { id: 'quit', label: t('main.quitGame'), description: 'Exit to desktop', variant: 'quit', icon: 'quit', action: props.onQuit },
+          ]
+        : [],
     [props, t],
   )
 
@@ -169,7 +174,17 @@ export function MainMenu(props: MainMenuProps) {
         </header>
 
         <nav className="genesis-menu__nav" aria-label="Main navigation">
-          {props.inGame ? (
+          {props.connectionLost && !props.inGame && (
+            <div className="genesis-disconnect-banner" role="alert">
+              <div className="genesis-disconnect-banner__dot" aria-hidden="true" />
+              <div className="genesis-disconnect-banner__copy">
+                <strong>სერვერთან კავშირი გაწყდა</strong>
+                <span>{props.connectionError || 'Connection to Project Genesis was lost'}</span>
+              </div>
+            </div>
+          )}
+
+          {showMenu ? (
             items.map((item, index) => {
               const isSelected = index === selectedIndex
               const isQuit = item.variant === 'quit'
@@ -197,13 +212,11 @@ export function MainMenu(props: MainMenuProps) {
               )
             })
           ) : (
-            <div className="genesis-nav-card genesis-nav-card--active" role="status" aria-live="polite">
-              <span className="genesis-nav-card__icon" aria-hidden="true">
-                <MenuIcon kind="play" />
-              </span>
+            <div className="genesis-connecting-card" role="status" aria-live="polite">
+              <span className="genesis-connecting-spinner" aria-hidden="true" />
               <span className="genesis-nav-card__content">
                 <span className="genesis-nav-card__title">Connecting...</span>
-                <span className="genesis-nav-card__desc">Connecting to Project Genesis server</span>
+                <span className="genesis-nav-card__desc">სერვერთან დაკავშირება...</span>
               </span>
             </div>
           )}
@@ -211,11 +224,13 @@ export function MainMenu(props: MainMenuProps) {
       </div>
 
       <footer className="genesis-menu__footer">
-        <span>Project Genesis{props.inGame ? ' — Pause' : ''}</span>
-        <span className="genesis-menu__keys">
-          {props.inGame && <><kbd>Esc</kbd> {t('common.resume')}&nbsp;&nbsp;</>}
-          <kbd>↑</kbd><kbd>↓</kbd> Select&nbsp;&nbsp; <kbd>Enter</kbd> Confirm
-        </span>
+        <span>Project Genesis{props.inGame ? ' — Pause' : props.connectionLost ? ' — Disconnected' : ''}</span>
+        {showMenu && (
+          <span className="genesis-menu__keys">
+            {props.inGame && <><kbd>Esc</kbd> {t('common.resume')}&nbsp;&nbsp;</>}
+            <kbd>↑</kbd><kbd>↓</kbd> Select&nbsp;&nbsp; <kbd>Enter</kbd> Confirm
+          </span>
+        )}
       </footer>
     </main>
   )

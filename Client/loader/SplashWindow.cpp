@@ -262,7 +262,7 @@ bool Splash::CreateDeviceResources()
                 // Base dark obsidian gradient
                 Gdiplus::LinearGradientBrush bgGrad(
                     Gdiplus::Point(0, 0), Gdiplus::Point(m_width, m_height),
-                    Gdiplus::Color(255, 4, 8, 6), Gdiplus::Color(255, 8, 16, 12));
+                    Gdiplus::Color(255, 7, 9, 11), Gdiplus::Color(255, 11, 16, 20));
                 g.FillRectangle(&bgGrad, 0, 0, m_width, m_height);
 
                 // Try loading genesis_bg1.jpg next to loader/MTA for cinematic backdrop
@@ -279,14 +279,14 @@ bool Splash::CreateDeviceResources()
                     }
                 }
 
-                // Refined obsidian vignette overlay matching Project Genesis / esc theme
+                // Refined obsidian vignette overlay matching Project Genesis muted mint theme
                 Gdiplus::LinearGradientBrush vignette(
                     Gdiplus::Point(0, 0), Gdiplus::Point(0, m_height),
-                    Gdiplus::Color(175, 8, 7, 6), Gdiplus::Color(246, 8, 7, 6));
+                    Gdiplus::Color(165, 7, 9, 12), Gdiplus::Color(246, 7, 9, 12));
                 g.FillRectangle(&vignette, 0, 0, m_width, m_height);
 
-                // Subtle glass 1px border
-                Gdiplus::Pen borderPen(Gdiplus::Color(48, 255, 255, 255), 1.0f);
+                // Subtle mint-slate 1px border
+                Gdiplus::Pen borderPen(Gdiplus::Color(55, 147, 197, 179), 1.0f);
                 g.DrawRectangle(&borderPen, 0.5f, 0.5f, static_cast<float>(m_width - 1), static_cast<float>(m_height - 1));
 
                 // Load embedded genesis_logo.png from RCDATA
@@ -326,9 +326,9 @@ bool Splash::CreateDeviceResources()
                 const float padY = static_cast<float>(m_height) * 0.085f;
                 const float badgeSize = static_cast<float>(m_height) * 0.21f;
 
-                // Top-left logo badge (obsidian glass card)
-                Gdiplus::SolidBrush badgeBg(Gdiplus::Color(215, 18, 16, 15));
-                Gdiplus::Pen        badgePen(Gdiplus::Color(55, 255, 255, 255), 1.0f);
+                // Top-left logo badge (obsidian glass card with subtle mint border)
+                Gdiplus::SolidBrush badgeBg(Gdiplus::Color(220, 12, 16, 20));
+                Gdiplus::Pen        badgePen(Gdiplus::Color(70, 147, 197, 179), 1.0f);
                 g.FillRectangle(&badgeBg, padX, padY, badgeSize, badgeSize);
                 g.DrawRectangle(&badgePen, padX, padY, badgeSize, badgeSize);
 
@@ -344,9 +344,9 @@ bool Splash::CreateDeviceResources()
                 rightFmt.SetAlignment(Gdiplus::StringAlignmentFar);
                 rightFmt.SetLineAlignment(Gdiplus::StringAlignmentNear);
 
-                Gdiplus::SolidBrush whiteBrush(Gdiplus::Color(255, 245, 245, 244));
-                Gdiplus::SolidBrush accentBrush(Gdiplus::Color(255, 231, 229, 228));
-                Gdiplus::SolidBrush mutedBrush(Gdiplus::Color(255, 140, 134, 128));
+                Gdiplus::SolidBrush whiteBrush(Gdiplus::Color(255, 248, 250, 252));
+                Gdiplus::SolidBrush accentBrush(Gdiplus::Color(255, 147, 197, 179));
+                Gdiplus::SolidBrush mutedBrush(Gdiplus::Color(255, 148, 163, 184));
 
                 // Top-right brand mark
                 Gdiplus::Font  topSubFont(&fontFamily, static_cast<float>(m_height) * 0.042f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
@@ -518,18 +518,18 @@ void Splash::Paint(HDC windowContext, bool drawBackground) const
 
     // Dark track
     RECT trackRect{0, m_barY, m_width, m_barY + m_barHeight};
-    HBRUSH trackBrush = CreateSolidBrush(RGB(14, 24, 19));
+    HBRUSH trackBrush = CreateSolidBrush(RGB(12, 17, 21));
     FillRect(windowContext, &trackRect, trackBrush);
     DeleteObject(trackBrush);
 
-    // Animated emerald highlight segment
+    // Animated muted mint highlight segment
     int segWidth = m_width / 3;
     if (segWidth < 40)
         segWidth = 40;
     int segStart = m_barX;
     int segEnd = segStart + segWidth;
 
-    HBRUSH emBrush = CreateSolidBrush(RGB(16, 185, 129));
+    HBRUSH emBrush = CreateSolidBrush(RGB(147, 197, 179));
     RECT seg1{segStart, m_barY, (segEnd <= m_width ? segEnd : m_width), m_barY + m_barHeight};
     FillRect(windowContext, &seg1, emBrush);
     if (segEnd > m_width)

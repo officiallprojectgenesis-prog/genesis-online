@@ -17,7 +17,17 @@ function viewFromLocation(): View {
 
 export function Experience() {
   const [view, setView] = useState<View>(viewFromLocation)
+  const [wasInGame, setWasInGame] = useState(false)
   const menu = useMenuBridge()
+
+  useEffect(() => {
+    if (menu.state.inGame) {
+      setWasInGame(true)
+    }
+  }, [menu.state.inGame])
+
+  const connectionLost = !menu.state.inGame && (wasInGame || menu.state.connect.phase === 'failed')
+  const connectionError = menu.state.connect.error?.message
 
   useEffect(() => {
     const syncView = () => setView(viewFromLocation())
@@ -46,6 +56,8 @@ export function Experience() {
         <MainMenu
           buildNumber={menu.state.buildNumber}
           inGame={menu.state.inGame}
+          connectionLost={connectionLost}
+          connectionError={connectionError}
           onResume={() => menu.command('menu:resume')}
           onDisconnect={() => menu.command('menu:disconnect')}
           onQuickConnect={() => menu.command('menu:quickConnect')}
