@@ -97,7 +97,7 @@ private:
 
 // Defines the min/max size for the player nick for use in the core module
 #define MIN_PLAYER_NICK_LENGTH 1
-#define MAX_PLAYER_NICK_LENGTH 22
+#define MAX_PLAYER_NICK_LENGTH 64
 
 // Maximum number of players that can be packed in a single lightweight puresync packet
 #define LIGHTSYNC_MAX_PLAYERS 32
