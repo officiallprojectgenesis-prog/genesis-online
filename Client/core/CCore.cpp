@@ -391,9 +391,9 @@ CCore::CCore()
         if (szCliNick && szCliNick[0])
         {
             std::string strCliNick(szCliNick);
-            // If ANSI command line mangled non-ASCII (e.g. Georgian) into '?', keep UTF-8 nick from coreconfig.xml
-            if (strCliNick.find('?') == std::string::npos && strCliNick.length() <= MAX_PLAYER_NICK_LENGTH)
-                CVARS_SET("nick", strCliNick);
+            if (strCliNick.length() > MAX_PLAYER_NICK_LENGTH)
+                strCliNick.resize(MAX_PLAYER_NICK_LENGTH);
+            CVARS_SET("nick", strCliNick);
         }
         else
         {
@@ -3087,35 +3087,25 @@ void CCore::SwitchRenderWindow(HWND hWnd, HWND hWndInput)
 
 bool CCore::IsValidNick(const char* szNick)
 {
+    // Grab the size of the nick. Check that it's within the player
     size_t sizeNick = strlen(szNick);
     if (sizeNick < MIN_PLAYER_NICK_LENGTH || sizeNick > MAX_PLAYER_NICK_LENGTH)
     {
         return false;
     }
 
-    // [PROJECT: GENESIS] Allow ASCII visible chars (33..126) and UTF-8 Georgian (U+10A0..U+10FF, U+1C90..U+1CBF)
-    for (size_t i = 0; i < sizeNick;)
+    // Check that each character is valid (visible characters exluding space)
+    unsigned char ucTemp;
+    for (size_t i = 0; i < sizeNick; i++)
     {
-        unsigned char b0 = static_cast<unsigned char>(szNick[i]);
-        if (b0 >= 33 && b0 <= 126)
+        ucTemp = szNick[i];
+        if (ucTemp < 33 || ucTemp > 126)
         {
-            i += 1;
-            continue;
+            return false;
         }
-        if (b0 == 0xE1 && i + 2 < sizeNick)
-        {
-            unsigned char b1 = static_cast<unsigned char>(szNick[i + 1]);
-            unsigned char b2 = static_cast<unsigned char>(szNick[i + 2]);
-            uint32_t      cp = ((b0 & 0x0Fu) << 12) | ((b1 & 0x3Fu) << 6) | (b2 & 0x3Fu);
-            if ((b1 & 0xC0u) == 0x80u && (b2 & 0xC0u) == 0x80u && ((cp >= 0x10A0u && cp <= 0x10FFu) || (cp >= 0x1C90u && cp <= 0x1CBFu)))
-            {
-                i += 3;
-                continue;
-            }
-        }
-        return false;
     }
 
+    // Nickname is valid, return true
     return true;
 }
 
