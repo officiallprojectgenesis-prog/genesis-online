@@ -21,7 +21,7 @@
 
 // Defines the min/max size for the player nick (who the hell came up with 22?)
 #define MIN_PLAYER_NICK_LENGTH 1
-#define MAX_PLAYER_NICK_LENGTH 22
+#define MAX_PLAYER_NICK_LENGTH 64
 
 // Defines the min/max size for the player nametag (who the hell came up with 22?)
 #define MIN_PLAYER_NAMETAG_LENGTH 1

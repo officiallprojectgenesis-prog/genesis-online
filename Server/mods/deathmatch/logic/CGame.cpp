@@ -2029,12 +2029,22 @@ void CGame::Packet_PlayerJoin(const NetServerPlayerID& Source)
 void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
 {
     // Grab the nick
+    std::string strGenesisNick;
     const char* szNick = Packet.GetNick();
+    const std::string& rawJoinExt = Packet.GetNeonIdentityTicket();
+    const bool         isGenesisNickExt = rawJoinExt.rfind("GENESIS_NICK:", 0) == 0;
+    if (isGenesisNickExt)
+    {
+        strGenesisNick = rawJoinExt.substr(13);
+        if (!strGenesisNick.empty() && IsNickValid(strGenesisNick.c_str()) && CheckNickProvided(strGenesisNick.c_str()))
+            szNick = strGenesisNick.c_str();
+    }
+
     if (szNick && szNick[0] != 0)
     {
         SNeonIdentityClaims neonIdentity;
         const ENeonAuthMode neonAuthMode = m_pMainConfig->GetNeonAuthMode();
-        const bool          hasNeonTicket = !Packet.GetNeonIdentityTicket().empty();
+        const bool          hasNeonTicket = !isGenesisNickExt && !rawJoinExt.empty();
         if (m_pMainConfig->GetNeonAuthAutomatic() && neonAuthMode == ENeonAuthMode::Required &&
             (!m_pNeonServerAnnouncer || !m_pNeonServerAnnouncer->IsIdentityActive()))
         {

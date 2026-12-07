@@ -18,7 +18,7 @@
 
 // Min and max number of characters in player nicknames (this must match the client's)
 #define MIN_PLAYER_NICK_LENGTH 1
-#define MAX_PLAYER_NICK_LENGTH 22
+#define MAX_PLAYER_NICK_LENGTH 64
 
 // Min and max number of characters in player nametags (this must match the client's)
 #define MIN_PLAYER_NAMETAG_LENGTH 1

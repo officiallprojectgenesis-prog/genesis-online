@@ -319,6 +319,7 @@ void CClientVariables::LoadDefaults()
         DEFAULT("nick", _S(CNickGen::GetRandomNickname()));  // nickname
         CCore::GetSingleton().RequestNewNickOnStart();       // Request the user to set a new nickname
     }
+    DEFAULT("genesis_rp_name", _S(""));
 
     DEFAULT("host", _S("127.0.0.1"));                          // hostname
     DEFAULT("port", 22003);                                    // port

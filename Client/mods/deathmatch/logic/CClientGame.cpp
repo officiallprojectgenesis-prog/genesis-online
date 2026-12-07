@@ -763,7 +763,16 @@ bool CClientGame::StartGame(const char* szNick, const char* szPassword, eServerT
             // servers ignore it, while Neon-enabled servers validate it before
             // allocating a player object. Consuming it here also guarantees a
             // prepared ticket cannot be replayed by a later connection.
-            pBitStream->WriteString(g_pCore->ConsumeNeonConnectionTicket());
+            // [PROJECT: GENESIS] Send Georgian RP display name via trailing field when no Neon auth ticket is present
+            SString strJoinExt = g_pCore->ConsumeNeonConnectionTicket();
+            if (strJoinExt.empty())
+            {
+                std::string strRpName;
+                g_pCore->GetCVars()->Get("genesis_rp_name", strRpName);
+                if (!strRpName.empty() && IsNickValid(strRpName.c_str()))
+                    strJoinExt = "GENESIS_NICK:" + strRpName;
+            }
+            pBitStream->WriteString(strJoinExt);
 
             // Send the packet as joindata
             g_pNet->SendPacket(PACKET_ID_PLAYER_JOINDATA, pBitStream, PACKET_PRIORITY_HIGH, PACKET_RELIABILITY_RELIABLE_ORDERED);
