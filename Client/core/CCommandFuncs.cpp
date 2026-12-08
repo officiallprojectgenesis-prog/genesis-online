@@ -352,41 +352,10 @@ void CCommandFuncs::ReloadNews(const char* szParameters)
 
 void CCommandFuncs::Reconnect(const char* szParameters)
 {
-    if (!CCore::GetSingleton().IsNetworkReady())
-    {
-        CCore::GetSingleton().GetConsole()->Print(_("reconnect: Network is not ready, please wait a moment"));
-        return;
-    }
-
-    std::string  strHost, strNick, strPassword;
-    unsigned int uiPort;
-
-    CVARS_GET("host", strHost);
-    CVARS_GET("port", uiPort);
-
-    if (uiPort <= 0 || uiPort > 0xFFFF)
-    {
-        CCore::GetSingleton().GetConsole()->Print(_("reconnect: Bad port number"));
-        return;
-    }
-    const unsigned short usPort = static_cast<unsigned short>(uiPort);
-    if (!CCore::GetSingleton().IsNativeWorldStartupCredentialSuppressed())
-        CVARS_GET("password", strPassword);
-
-    // Reconnect defers to Connect on the next pulse; that single owner keeps
-    // the request queued until any Active native generation reaches Neutral.
-    if (CCore::GetSingleton().GetConnectManager()->Reconnect(strHost.c_str(), usPort, strPassword.c_str(), false))
-    {
-        if (CCore::GetSingleton().GetConnectManager()->WasQuickConnect())
-        {
-            CCore::GetSingleton().GetConnectManager()->SetQuickConnect(false);
-        }
-        CCore::GetSingleton().GetConsole()->Printf(_("reconnect: Reconnecting to %s:%u..."), strHost.c_str(), usPort);
-    }
-    else
-    {
-        CCore::GetSingleton().GetConsole()->Printf(_("reconnect: could not connect to %s:%u!"), strHost.c_str(), usPort);
-    }
+    // [PROJECT: GENESIS] Disable in-client reconnect; players must relaunch via the launcher
+    if (auto* pConsole = CCore::GetSingleton().GetConsole())
+        pConsole->Print(_("reconnect: Disabled. Please exit the game and relaunch via Project Genesis Launcher."));
+    return;
 }
 
 void CCommandFuncs::Bind(const char* szParameters)

@@ -71,15 +71,13 @@ export function MainMenu(props: MainMenuProps) {
     () => props.inGame
       ? [
           { id: 'resume', label: t('main.resumeGame'), description: 'Return to game', badge: 'ESC', icon: 'resume', action: props.onResume },
-          { id: 'quick-connect', label: 'Reconnect', description: 'Reconnect to Project Genesis', icon: 'play', action: props.onQuickConnect },
           { id: 'settings', label: t('common.settings'), description: 'Audio, video and controls', icon: 'settings', action: props.onSettings },
           { id: 'quit', label: t('main.quitGame'), description: 'Close the game client', variant: 'quit', icon: 'quit', action: props.onQuit },
         ]
       : props.connectionLost
         ? [
-            { id: 'quick-connect', label: 'Reconnect', description: 'Reconnect to Project Genesis', badge: 'ENTER', icon: 'play', action: props.onQuickConnect },
             { id: 'settings', label: t('common.settings'), description: 'Graphics, audio and keybinds', icon: 'settings', action: props.onSettings },
-            { id: 'quit', label: t('main.quitGame'), description: 'Exit to desktop', variant: 'quit', icon: 'quit', action: props.onQuit },
+            { id: 'quit', label: t('main.quitGame'), description: 'Exit and relaunch via Project Genesis Launcher', variant: 'quit', icon: 'quit', action: props.onQuit },
           ]
         : [],
     [props, t],

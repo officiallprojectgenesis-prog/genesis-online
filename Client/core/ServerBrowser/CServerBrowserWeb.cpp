@@ -4244,24 +4244,8 @@ void CServerBrowserWeb::HandleMenuEvent(const SString& eventName, const std::vec
     }
     else if (eventName == "menu:quickConnect")
     {
-        // In game, Quick Connect reconnects to the last server and so leaves
-        // the current one. The classic menu asks first (CMainMenu::OnMenuClick
-        // routes it through AskUserIfHeWantsToDisconnect); the pause menu now
-        // offers Quick Connect too, so it asks the same question here.
-        if (g_pCore->IsConnected() && g_pCore->GetCVars()->GetValue("ask_before_disconnect", true))
-        {
-            CQuestionBox* questionBox = m_mainMenu.GetQuestionWindow();
-            questionBox->Reset();
-            questionBox->SetTitle(_("DISCONNECT WARNING"));
-            questionBox->SetMessage(_("This will disconnect you from the current server.\n\nAre you sure you want to disconnect?"));
-            questionBox->SetButton(0, _("No"));
-            questionBox->SetButton(1, _("Yes"));
-            questionBox->SetCallback(StaticQuickConnectAnswer, this);
-            SetNativeDialogVisible(true);
-            questionBox->Show();
-        }
-        else
-            StartQuickConnect();
+        // [PROJECT: GENESIS] Reconnect/Quick Connect disabled; players must relaunch via the launcher
+        return;
     }
     else if (eventName == "menu:resume" && m_mainMenu.GetIsIngame())
         m_mainMenu.OnResumeButtonClick(nullptr);
