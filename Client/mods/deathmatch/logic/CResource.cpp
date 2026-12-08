@@ -923,7 +923,7 @@ CDownloadableResource* CResource::AddResourceFile(CDownloadableResource::eResour
                                                   CChecksum serverChecksum, bool bAutoDownload)
 {
     // Create the resource file and add it to the list
-    SString strBuffer("%s\\resources\\%s\\%s", g_pClientGame->GetFileCacheRoot(), *m_strResourceName, szFileName);
+    SString strBuffer("%s\\resources\\%s\\%s", g_pClientGame->GetFileCacheRoot(), GenesisCrypt::HashResourceName(m_strResourceName).c_str(), szFileName);
 
     // Reject duplicates
     if (g_pClientGame->GetResourceManager()->IsResourceFile(strBuffer))
@@ -944,7 +944,7 @@ CDownloadableResource* CResource::AddResourceFile(CDownloadableResource::eResour
 CDownloadableResource* CResource::AddConfigFile(const char* szFileName, uint uiDownloadSize, CChecksum serverChecksum)
 {
     // Create the config file and add it to the list
-    SString strBuffer("%s\\resources\\%s\\%s", g_pClientGame->GetFileCacheRoot(), *m_strResourceName, szFileName);
+    SString strBuffer("%s\\resources\\%s\\%s", g_pClientGame->GetFileCacheRoot(), GenesisCrypt::HashResourceName(m_strResourceName).c_str(), szFileName);
 
     // Reject duplicates
     if (g_pClientGame->GetResourceManager()->IsResourceFile(strBuffer))
