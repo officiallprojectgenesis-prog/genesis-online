@@ -3548,8 +3548,14 @@ void CClientGame::Event_OnIngame()
     // Set our parent the root entity
     m_pLocalPlayer->SetParent(m_pRootEntity);
 
-    // Give the local player our nickname
-    m_pLocalPlayer->SetNick(m_strLocalNick);
+    // Give the local player our nickname (preferring Georgian RP display name if configured)
+    std::string strDisplayNick = m_strLocalNick;
+    {
+        std::string strRpName;
+        if (g_pCore->GetCVars()->Get("genesis_rp_name", strRpName) && !strRpName.empty() && IsNickValid(strRpName.c_str()))
+            strDisplayNick = strRpName;
+    }
+    m_pLocalPlayer->SetNick(strDisplayNick.c_str());
 
     // Freeze the player at some location we won't see
     m_pLocalPlayer->SetHealth(100);
