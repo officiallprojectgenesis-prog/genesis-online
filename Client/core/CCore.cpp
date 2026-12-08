@@ -2801,7 +2801,7 @@ void CCore::DoPostFramePulse()
     {
         std::error_code ec;
         auto p = std::filesystem::weakly_canonical(std::filesystem::path(FromUTF8(s_acClientDir)) / "..", ec);
-        return ec ? SString() : SString(p.string().c_str());
+        return ec ? SString() : SStringX(p.string().c_str());
     }();
     GenesisAC::PulseAntiDebug(s_acGtaDir, s_acClientDir);
 

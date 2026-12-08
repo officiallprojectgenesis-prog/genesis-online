@@ -272,7 +272,7 @@ namespace GenesisAC
                         return;
                     }
 
-                    const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SString(it->path().string().c_str())));
+                    const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SStringX(it->path().string().c_str())));
                     if (actualHash != mIt->second)
                     {
                         WriteDebugEvent(SString("GenesisAC: Client binary hash mismatch (Proxy DLL / tamper): %s", relLower.c_str()));
@@ -324,7 +324,7 @@ namespace GenesisAC
                     return;
                 }
 
-                const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SString(it->path().string().c_str())));
+                const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SStringX(it->path().string().c_str())));
                 if (actualHash != mIt->second)
                 {
                     WriteDebugEvent(SString("GenesisAC: GTA file hash mismatch: %s", relLower.c_str()));
@@ -381,7 +381,7 @@ namespace GenesisAC
             if (p.find(L"\\desktop\\") != std::wstring::npos || p.find(L"\\downloads\\") != std::wstring::npos ||
                 p.find(L"\\appdata\\local\\temp\\") != std::wstring::npos || p.find(L"\\appdata\\roaming\\") != std::wstring::npos)
             {
-                WriteDebugEvent(SString("GenesisAC: Blocked injected module from user path"));
+                WriteDebugEvent(SStringX("GenesisAC: Blocked injected module from user path"));
                 TerminateProcess(hProc, 0);
                 return;
             }
@@ -390,9 +390,9 @@ namespace GenesisAC
 
     inline void PulseAntiDebug(const SString& gtaDir = "", const SString& clientDir = "") noexcept
     {
-        static ULONGLONG s_lastCheckMs = 0;
-        const ULONGLONG  nowMs = GetTickCount64();
-        if (nowMs - s_lastCheckMs < 5000ULL)
+        static long long s_lastCheckMs = 0;
+        const long long  nowMs = GetTickCount64_();
+        if (nowMs - s_lastCheckMs < 5000LL)
             return;
         s_lastCheckMs = nowMs;
 

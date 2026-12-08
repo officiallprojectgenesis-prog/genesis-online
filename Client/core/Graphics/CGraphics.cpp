@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include <GenesisResourceCrypt.h>
 #include <game/CSettings.h>
 #include <memory>
 #include "DXHook/CProxyDirect3DDevice9.h"

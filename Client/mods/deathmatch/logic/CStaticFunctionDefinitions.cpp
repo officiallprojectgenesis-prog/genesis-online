@@ -246,7 +246,7 @@ bool CStaticFunctionDefinitions::WasEventCancelled()
 bool CStaticFunctionDefinitions::DownloadFile(CResource* pResource, const char* szFile, CResource* pRequestResource, CChecksum checksum)
 {
     SString strHTTPDownloadURLFull("%s/%s/%s", g_pClientGame->GetHTTPURL().c_str(), pResource->GetName(), szFile);
-    SString strPath = pResource->GetResourceDirectoryPath(CResource::ACCESS_PUBLIC, szFile);
+    SString strPath = pResource->GetResourceDirectoryPath(ACCESS_PUBLIC, szFile);
 
     // Call SingularFileDownloadManager
     if (g_pClientGame->GetSingularFileDownloadManager())
