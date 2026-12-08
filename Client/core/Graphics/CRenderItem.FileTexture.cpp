@@ -95,7 +95,12 @@ void CFileTextureItem::CreateUnderlyingData(const SString& strFilename, bool bMi
     assert(!m_pD3DTexture);
 
     std::vector<char> decryptedData;
-    const bool        bFromMemory = IsEncryptedResourceFile(strFilename);
+    struct WipeGuard
+    {
+        std::vector<char>& v;
+        ~WipeGuard() { GenesisCrypt::SecureWipe(v.data(), v.size()); }
+    } wipeGuard{decryptedData};
+    const bool bFromMemory = IsEncryptedResourceFile(strFilename);
     if (bFromMemory)
     {
         if (!FileLoad(strFilename, decryptedData) || decryptedData.empty())

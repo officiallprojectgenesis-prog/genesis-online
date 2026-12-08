@@ -13,17 +13,50 @@ namespace GenesisCrypt
     inline constexpr size_t MAGIC_SIZE = 8;
     inline constexpr unsigned char MAGIC[MAGIC_SIZE] = {'G', 'E', 'N', '1', 0x9A, 0x7F, 0x3C, 0xE2};
 
+    inline uint64_t DeriveKeyPart(int index) noexcept
+    {
+        // Split-masked constants assembled at runtime so raw key literals do not appear in .rdata
+        volatile uint64_t mask = 0x5A3C96E12D48B70FULL;
+        switch (index)
+        {
+            case 0:
+            {
+                volatile uint64_t a = 0x25060725C54A02DEULL;
+                return a ^ mask;  // 0x7F3A91C4E802B5D1
+            }
+            case 1:
+            {
+                volatile uint64_t b = 0x8E84B8863DDB1B50ULL;
+                return b ^ mask;  // 0xD4B82E671093AC5F
+            }
+            default:
+            {
+                volatile uint64_t c = 0x63DB53FBA9FEB5F2ULL;
+                return c ^ mask;  // 0x39E7C51A84B602FD
+            }
+        }
+    }
+
     inline uint64_t MixBlockKeystream(uint64_t blockIndex) noexcept
     {
-        constexpr uint64_t K0 = 0x7F3A91C4E802B5D1ULL;
-        constexpr uint64_t K1 = 0xD4B82E671093AC5FULL;
-        constexpr uint64_t K2 = 0x39E7C51A84B602FDULL;
-        uint64_t z = (blockIndex * 0x9E3779B97F4A7C15ULL) ^ K0;
+        const uint64_t K0 = DeriveKeyPart(0);
+        const uint64_t K1 = DeriveKeyPart(1);
+        const uint64_t K2 = DeriveKeyPart(2);
+        uint64_t       z = (blockIndex * 0x9E3779B97F4A7C15ULL) ^ K0;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
         z ^= K1;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
         z ^= K2;
         return z ^ (z >> 31);
+    }
+
+    inline void SecureWipe(void* ptr, size_t len) noexcept
+    {
+        if (!ptr || len == 0)
+            return;
+        volatile uint8_t* p = static_cast<volatile uint8_t*>(ptr);
+        while (len--)
+            *p++ = 0;
     }
 
     inline bool HasMagic(const void* data, size_t size) noexcept

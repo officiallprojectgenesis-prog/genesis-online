@@ -1557,6 +1557,7 @@ bool CGraphics::LoadAdditionalDXFont(std::string strFontPath, std::string strFon
             DWORD nFonts = 0;
             hMemFont = AddFontMemResourceEx(fontBuf.data(), static_cast<DWORD>(fontBuf.size()), nullptr, &nFonts);
             bFontResourceAdded = (hMemFont != nullptr && nFonts > 0);
+            GenesisCrypt::SecureWipe(fontBuf.data(), fontBuf.size());
         }
     }
     else

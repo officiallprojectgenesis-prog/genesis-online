@@ -95,7 +95,10 @@ void CDxFontItem::CreateUnderlyingData(uint uiSize, bool bBold, DWORD ulQuality)
     {
         std::vector<char> fontBuf;
         if (FileLoad(m_strFullFilePath, fontBuf) && !fontBuf.empty())
+        {
             bGotProps = GetFontPropertiesFromMemory(reinterpret_cast<LPBYTE>(fontBuf.data()), static_cast<DWORD>(fontBuf.size()), &sFontProps);
+            GenesisCrypt::SecureWipe(fontBuf.data(), fontBuf.size());
+        }
     }
     else
     {

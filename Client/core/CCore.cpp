@@ -43,6 +43,7 @@
 #include "CDiscordRichPresence.h"
 #include "CNeonIdentityManager.h"
 #include "CSteamClient.h"
+#include "GenesisAntiCheat.h"
 #include "DevTools/CDevTools.h"
 #include "CCrashDumpWriter.h"
 #include "FastFailCrashHandler/WerCrashHandler.h"
@@ -364,6 +365,8 @@ namespace
 
 CCore::CCore()
 {
+    GenesisAC::HideCurrentThreadFromDebugger();
+
     // Initialize the global pointer
     g_pCore = this;
 
@@ -2787,6 +2790,8 @@ void CCore::DoPreFramePulse()
 
 void CCore::DoPostFramePulse()
 {
+    GenesisAC::PulseAntiDebug();
+
     TIMING_CHECKPOINT("+CorePostFrame1");
     if (m_bQuitOnPulse)
         Quit();
@@ -2801,6 +2806,7 @@ void CCore::DoPostFramePulse()
     if (bFirstPulse)
     {
         bFirstPulse = false;
+        GenesisAC::HideCurrentThreadFromDebugger();
 
         // Validate CVARS
         CClientVariables::GetSingleton().ValidateValues();

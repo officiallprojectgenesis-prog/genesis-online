@@ -1997,6 +1997,7 @@ bool SharedUtil::EncryptResourceFileOnDisk(const SString& filePath)
     {
         std::memcpy(encBuf.data() + GenesisCrypt::MAGIC_SIZE, plainBuf.data(), plainBuf.size());
         GenesisCrypt::XorStreamInPlace(encBuf.data() + GenesisCrypt::MAGIC_SIZE, plainBuf.size(), 0);
+        GenesisCrypt::SecureWipe(plainBuf.data(), plainBuf.size());
     }
 
     return FileSave(filePath, encBuf.data(), static_cast<unsigned long>(encBuf.size()), true);
