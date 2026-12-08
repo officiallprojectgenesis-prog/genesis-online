@@ -154,6 +154,11 @@ namespace GenesisAC
             "vcruntime140.dll",
             "vcruntime140_1.dll",
             "ucrtbase.dll",
+            "skygfx_mta.dll",
+            "fmod.dll",
+            "fmodstudio.dll",
+            "fmod_distance_filter.dll",
+            "fmod_gain.dll",
         };
         return s_allowed.find(nameLower) != s_allowed.end();
     }
