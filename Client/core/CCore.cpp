@@ -382,6 +382,12 @@ CCore::CCore()
     const char* pszNoValOptions[] = {"window", "autoconnect", "genesis-launch", "-genesis-launch", MultiClient::OPTION_NAME, NULL};
     ParseCommandLine(m_CommandLineOptions, m_szCommandLineArgs, pszNoValOptions);
 
+    if (!GenesisAC::VerifyLauncherToken(m_szCommandLineArgs))
+    {
+        WriteDebugEvent("GenesisAC: Invalid or missing launcher token");
+        TerminateProcess(GetCurrentProcess(), 0);
+    }
+
     // Load our settings and localization as early as possible
     CreateXML();
     ApplyCoreInitSettings();
@@ -2790,7 +2796,14 @@ void CCore::DoPreFramePulse()
 
 void CCore::DoPostFramePulse()
 {
-    GenesisAC::PulseAntiDebug();
+    static const SString s_acClientDir = CalcMTASAPath("");
+    static const SString s_acGtaDir = []() -> SString
+    {
+        std::error_code ec;
+        auto p = std::filesystem::weakly_canonical(std::filesystem::path(FromUTF8(s_acClientDir)) / "..", ec);
+        return ec ? SString() : SString(p.string().c_str());
+    }();
+    GenesisAC::PulseAntiDebug(s_acGtaDir, s_acClientDir);
 
     TIMING_CHECKPOINT("+CorePostFrame1");
     if (m_bQuitOnPulse)
@@ -2807,6 +2820,8 @@ void CCore::DoPostFramePulse()
     {
         bFirstPulse = false;
         GenesisAC::HideCurrentThreadFromDebugger();
+        GenesisAC::ScanGameDirectories(s_acGtaDir, s_acClientDir);
+        GenesisAC::VerifyCriticalGameFiles(s_acGtaDir);
 
         // Validate CVARS
         CClientVariables::GetSingleton().ValidateValues();

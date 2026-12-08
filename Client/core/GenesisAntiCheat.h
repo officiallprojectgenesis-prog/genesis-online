@@ -1,14 +1,87 @@
 // ============================================================================
-// Project Genesis — Lightweight Anti-Debug & Process Hardening
+// Project Genesis — Client Hardening, Token Handshake & Integrity Guard
 // ============================================================================
 #pragma once
 
 #ifdef _WIN32
 #include <Windows.h>
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <string>
+#include <unordered_set>
 
 namespace GenesisAC
 {
+    inline std::string ToLowerAscii(std::string s)
+    {
+        for (char& c : s)
+        {
+            if (c >= 'A' && c <= 'Z')
+                c = static_cast<char>(c + 32);
+        }
+        return s;
+    }
+
+    inline std::wstring ToLowerWide(std::wstring s)
+    {
+        for (wchar_t& c : s)
+        {
+            if (c >= L'A' && c <= L'Z')
+                c = static_cast<wchar_t>(c + 32);
+        }
+        return s;
+    }
+
+    inline std::string DeriveTokenSalt()
+    {
+        static constexpr uint8_t MASKED[32] = {
+            0x1d, 0x34, 0x09, 0x63, 0x31, 0x0a, 0x6e, 0x2c,
+            0x08, 0x6d, 0x37, 0x02, 0x68, 0x2b, 0x16, 0x62,
+            0x2d, 0x00, 0x6f, 0x39, 0x0e, 0x6b, 0x34, 0x18,
+            0x6c, 0x22, 0x03, 0x69, 0x30, 0x12, 0x6a, 0x17
+        };
+        volatile uint8_t key = 0x5A;
+        std::string      out(32, '\0');
+        for (size_t i = 0; i < 32; ++i)
+            out[i] = static_cast<char>(MASKED[i] ^ key);
+        return out;
+    }
+
+    inline bool VerifyLauncherToken(const char* szCmdLine) noexcept
+    {
+        const char* cmd = szCmdLine ? szCmdLine : GetCommandLineA();
+        if (!cmd)
+            return false;
+
+        const char* pTok = std::strstr(cmd, "--token=");
+        if (!pTok)
+            return false;
+
+        pTok += 8;
+        std::string provided;
+        while (*pTok && *pTok != ' ' && *pTok != '\t' && *pTok != '"')
+        {
+            provided.push_back(*pTok++);
+        }
+        if (provided.size() != 64)
+            return false;
+        provided = ToLowerAscii(std::move(provided));
+
+        const std::string salt = DeriveTokenSalt();
+        const int64_t     utcMin = static_cast<int64_t>(std::time(nullptr)) / 60;
+        for (int64_t delta = -1; delta <= 1; ++delta)
+        {
+            const SString     material("%lld:%s", static_cast<long long>(utcMin + delta), salt.c_str());
+            const std::string expected = ToLowerAscii(SharedUtil::GenerateSha256HexString(material));
+            if (provided == expected)
+                return true;
+        }
+        return false;
+    }
+
     inline void HideCurrentThreadFromDebugger() noexcept
     {
         using FnNtSetInformationThread = LONG(NTAPI*)(HANDLE, ULONG, PVOID, ULONG);
@@ -23,7 +96,236 @@ namespace GenesisAC
         }
     }
 
-    inline void PulseAntiDebug() noexcept
+    inline bool IsForbiddenExtension(const std::string& extLower)
+    {
+        return extLower == ".asi" || extLower == ".cleo" || extLower == ".sf" || extLower == ".cs" || extLower == ".luac";
+    }
+
+    inline bool IsWhitelistedGtaRootDll(const std::string& nameLower)
+    {
+        return nameLower == "eax.dll" || nameLower == "ogg.dll" || nameLower == "vorbis.dll" || nameLower == "vorbisfile.dll";
+    }
+
+    inline bool IsWhitelistedClientDll(const std::string& nameLower)
+    {
+        static const std::unordered_set<std::string> s_allowed = {
+            "client.dll",
+            "lua5.1c.dll",
+            "pcre2.dll",
+            "bass.dll",
+            "bassflac.dll",
+            "bassmidi.dll",
+            "bassmix.dll",
+            "bassopus.dll",
+            "basswebm.dll",
+            "basswma.dll",
+            "bass_aac.dll",
+            "bass_ac3.dll",
+            "bass_fx.dll",
+            "cefweb.dll",
+            "cgui.dll",
+            "chrome_elf.dll",
+            "core.dll",
+            "d3dcompiler_42.dll",
+            "d3dcompiler_43.dll",
+            "d3dcompiler_47.dll",
+            "d3dcompiler_47.maetro.dll",
+            "d3dx9_42.dll",
+            "d3dx9_43.dll",
+            "game_sa.dll",
+            "libcef.dll",
+            "libegl.dll",
+            "libglesv2.dll",
+            "loader.dll",
+            "mtasa.dll",
+            "multiplayer_sa.dll",
+            "netc.dll",
+            "netc_d.dll",
+            "pthread.dll",
+            "tags.dll",
+            "vk_swiftshader.dll",
+            "vulkan-1.dll",
+            "xinput1_3_mta.dll",
+            "xinput9_1_0_mta.dll",
+            "xmll.dll",
+            "ceflauncher_dll.dll",
+            "widevinecdm.dll",
+            "msvcp140.dll",
+            "vcruntime140.dll",
+            "vcruntime140_1.dll",
+            "ucrtbase.dll",
+        };
+        return s_allowed.find(nameLower) != s_allowed.end();
+    }
+
+    inline void ScanGameDirectories(const SString& gtaDir, const SString& clientDir)
+    {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+
+        // 1. Scan clientDir (skipping dynamic cache/resource/log folders)
+        if (!clientDir.empty())
+        {
+            const fs::path clientRoot = fs::weakly_canonical(fs::path(FromUTF8(clientDir)), ec);
+            for (fs::recursive_directory_iterator it(clientRoot, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec))
+            {
+                if (ec)
+                    continue;
+                const fs::path rel = it->path().lexically_relative(clientRoot);
+                const std::string relLower = ToLowerAscii(rel.generic_string());
+                if (it->is_directory(ec))
+                {
+                    if (relLower == "mods/deathmatch/resources" || relLower == "mods/deathmatch/cache" || relLower == "mods/deathmatch/priv" ||
+                        relLower == "mta/cache" || relLower == "mta/cef/cache" || relLower == "mta/logs" || relLower == "mta/dumps" ||
+                        relLower == "screenshots")
+                    {
+                        it.disable_recursion_pending();
+                    }
+                    continue;
+                }
+                const std::string extLower = ToLowerAscii(it->path().extension().string());
+                if (IsForbiddenExtension(extLower))
+                {
+                    WriteDebugEvent(SString("GenesisAC: Blocked forbidden file in client: %s", relLower.c_str()));
+                    TerminateProcess(GetCurrentProcess(), 0);
+                    return;
+                }
+                if (extLower == ".dll")
+                {
+                    const std::string nameLower = ToLowerAscii(it->path().filename().string());
+                    if (!IsWhitelistedClientDll(nameLower))
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in client: %s", relLower.c_str()));
+                        TerminateProcess(GetCurrentProcess(), 0);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 2. Scan gtaDir (skipping client subfolder)
+        if (!gtaDir.empty())
+        {
+            const fs::path gtaRoot = fs::weakly_canonical(fs::path(FromUTF8(gtaDir)), ec);
+            for (fs::recursive_directory_iterator it(gtaRoot, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec))
+            {
+                if (ec)
+                    continue;
+                const fs::path    rel = it->path().lexically_relative(gtaRoot);
+                const std::string relLower = ToLowerAscii(rel.generic_string());
+                if (it->is_directory(ec))
+                {
+                    if (relLower == "client" || relLower == "cleo" || relLower == "modloader" || relLower == "moonloader")
+                    {
+                        if (relLower != "client")
+                        {
+                            WriteDebugEvent(SString("GenesisAC: Blocked forbidden GTA folder: %s", relLower.c_str()));
+                            TerminateProcess(GetCurrentProcess(), 0);
+                            return;
+                        }
+                        it.disable_recursion_pending();
+                    }
+                    continue;
+                }
+                const std::string extLower = ToLowerAscii(it->path().extension().string());
+                if (IsForbiddenExtension(extLower))
+                {
+                    WriteDebugEvent(SString("GenesisAC: Blocked forbidden file in GTA: %s", relLower.c_str()));
+                    TerminateProcess(GetCurrentProcess(), 0);
+                    return;
+                }
+                if (extLower == ".dll")
+                {
+                    const std::string nameLower = ToLowerAscii(it->path().filename().string());
+                    if (!IsWhitelistedGtaRootDll(nameLower))
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in GTA: %s", relLower.c_str()));
+                        TerminateProcess(GetCurrentProcess(), 0);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    inline void VerifyCriticalGameFiles(const SString& gtaDir)
+    {
+        if (gtaDir.empty())
+            return;
+
+        const SString handlingPath = PathJoin(gtaDir, "data", "handling.cfg");
+        if (FileExists(handlingPath))
+        {
+            const std::string hash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(handlingPath));
+            if (hash != "b6d06109441c342a000e8bec367ffac1bd949cd12690372dc01a2c025d6c0240")
+            {
+                WriteDebugEvent(SString("GenesisAC: handling.cfg integrity mismatch (%s)", hash.c_str()));
+                TerminateProcess(GetCurrentProcess(), 0);
+                return;
+            }
+        }
+
+        const SString weaponPath = PathJoin(gtaDir, "data", "weapon.dat");
+        if (FileExists(weaponPath))
+        {
+            const std::string hash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(weaponPath));
+            if (hash != "033b3db45a00464fd95cb28870c97b45b0712f0ac53f3e8c586c88aaa0a420f8")
+            {
+                WriteDebugEvent(SString("GenesisAC: weapon.dat integrity mismatch (%s)", hash.c_str()));
+                TerminateProcess(GetCurrentProcess(), 0);
+                return;
+            }
+        }
+    }
+
+    inline void CheckLoadedModules(const std::wstring& gtaDirLower, const std::wstring& clientDirLower) noexcept
+    {
+        using FnEnumProcessModules = BOOL(WINAPI*)(HANDLE, HMODULE*, DWORD, LPDWORD);
+        using FnGetModuleFileNameExW = DWORD(WINAPI*)(HANDLE, HMODULE, LPWSTR, DWORD);
+
+        HMODULE hK32 = GetModuleHandleW(L"kernel32.dll");
+        if (!hK32)
+            return;
+        auto pEnumModules = reinterpret_cast<FnEnumProcessModules>(GetProcAddress(hK32, "K32EnumProcessModules"));
+        auto pGetModName = reinterpret_cast<FnGetModuleFileNameExW>(GetProcAddress(hK32, "K32GetModuleFileNameExW"));
+        if (!pEnumModules || !pGetModName)
+            return;
+
+        HMODULE mods[512]{};
+        DWORD   cbNeeded = 0;
+        HANDLE  hProc = GetCurrentProcess();
+        if (!pEnumModules(hProc, mods, sizeof(mods), &cbNeeded))
+            return;
+
+        const DWORD count = std::min<DWORD>(cbNeeded / sizeof(HMODULE), 512);
+        wchar_t     pathBuf[MAX_PATH * 2]{};
+        for (DWORD i = 0; i < count; ++i)
+        {
+            const DWORD len = pGetModName(hProc, mods[i], pathBuf, static_cast<DWORD>(std::size(pathBuf)));
+            if (len == 0)
+                continue;
+
+            std::wstring p = ToLowerWide(std::wstring(pathBuf, len));
+            std::replace(p.begin(), p.end(), L'/', L'\\');
+
+            if (p.find(L"\\windows\\") != std::wstring::npos)
+                continue;
+            if (!clientDirLower.empty() && p.rfind(clientDirLower, 0) == 0)
+                continue;
+            if (!gtaDirLower.empty() && p.rfind(gtaDirLower, 0) == 0)
+                continue;
+
+            if (p.find(L"\\desktop\\") != std::wstring::npos || p.find(L"\\downloads\\") != std::wstring::npos ||
+                p.find(L"\\appdata\\local\\temp\\") != std::wstring::npos || p.find(L"\\appdata\\roaming\\") != std::wstring::npos)
+            {
+                WriteDebugEvent(SString("GenesisAC: Blocked injected module from user path"));
+                TerminateProcess(hProc, 0);
+                return;
+            }
+        }
+    }
+
+    inline void PulseAntiDebug(const SString& gtaDir = "", const SString& clientDir = "") noexcept
     {
         static ULONGLONG s_lastCheckMs = 0;
         const ULONGLONG  nowMs = GetTickCount64();
@@ -41,7 +343,12 @@ namespace GenesisAC
         if (CheckRemoteDebuggerPresent(GetCurrentProcess(), &bRemoteDebugger) && bRemoteDebugger)
         {
             TerminateProcess(GetCurrentProcess(), 0);
+            return;
         }
+
+        static std::wstring s_gtaLower = ToLowerWide(FromUTF8(gtaDir).c_str());
+        static std::wstring s_clientLower = ToLowerWide(FromUTF8(clientDir).c_str());
+        CheckLoadedModules(s_gtaLower, s_clientLower);
     }
 }  // namespace GenesisAC
 #endif
