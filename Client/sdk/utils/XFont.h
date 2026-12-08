@@ -124,9 +124,6 @@ BOOL GetFontPropertiesFromMemory(LPBYTE lpMapAddress, DWORD dwFileSize, FONT_PRO
     // or is CFF OpenType font
     if ((uMajorVersion != 1 || uMinorVersion != 0) && uTag != 'OTTO')
     {
-        ::UnmapViewOfFile(lpMapAddress);
-        ::CloseHandle(hMappedFile);
-        ::CloseHandle(hFile);
         return bRetVal;
     }
 

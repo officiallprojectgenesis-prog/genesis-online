@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include "StdInc.h"
+#include <GenesisResourceCrypt.h>
 #include <game/CPedPathPatches.h>
 #include <game/CNativeUI.h>
 #define DECLARE_PROFILER_SECTION_CResource
