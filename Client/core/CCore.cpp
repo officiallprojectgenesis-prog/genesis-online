@@ -2893,7 +2893,11 @@ void CCore::DoPostFramePulse()
         const bool bHasGenesisLaunch = GetCommandLineOption("genesis-launch") != nullptr ||
                                        GetCommandLineOption("-genesis-launch") != nullptr ||
                                        (m_szCommandLineArgs && strstr(m_szCommandLineArgs, "genesis-launch") != nullptr);
-        if (m_isNetworkReady && m_menuFrame >= 45 && bHasGenesisLaunch)
+        const CServerBrowserWeb* pMenuWeb =
+            (m_pLocalGUI && m_pLocalGUI->GetMainMenu()) ? m_pLocalGUI->GetMainMenu()->GetServerBrowserWeb() : nullptr;
+        const bool bMenuWebSettled =
+            !pMenuWeb || pMenuWeb->IsDocumentReady() || pMenuWeb->HasInitialisationFailed() || m_menuFrame >= 300;
+        if (m_isNetworkReady && m_menuFrame >= 45 && bHasGenesisLaunch && bMenuWebSettled)
         {
             static bool bGenesisAutoConnectTriggered = false;
             if (!bGenesisAutoConnectTriggered)

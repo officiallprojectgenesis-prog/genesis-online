@@ -60,7 +60,8 @@ public:
     void SetIsIngame(bool bIsIngame);
     bool GetIsIngame();
 
-    CServerBrowser* GetServerBrowser() { return &m_ServerBrowser; };
+    CServerBrowser*    GetServerBrowser() { return &m_ServerBrowser; };
+    CServerBrowserWeb* GetServerBrowserWeb() const { return m_pServerBrowserWeb; };
     CSettings*      GetSettingsWindow() { return &m_Settings; };
     CQuestionBox*   GetQuestionWindow() { return &m_QuestionBox; };
     CNewsBrowser*   GetNewsBrowser() { return m_pNewsBrowser; };

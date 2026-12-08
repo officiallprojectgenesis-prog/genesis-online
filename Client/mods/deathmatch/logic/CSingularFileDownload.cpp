@@ -63,6 +63,8 @@ void CSingularFileDownload::DownloadFinishedCallBack(const SHttpDownloadResult& 
         // caching and only expose the file after hashing the bytes written by HTTP.
         pFile->m_LastClientChecksum = CChecksum::GenerateChecksumFromFileUnsafe(pFile->m_strName, CChecksum::CachePolicy::BypassAndRefresh);
         bVerifiedSuccess = pFile->DoesClientAndServerChecksumMatch();
+        if (bVerifiedSuccess)
+            EncryptResourceFileOnDisk(pFile->m_strName);
     }
     else
     {

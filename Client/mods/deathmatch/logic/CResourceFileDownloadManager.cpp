@@ -410,6 +410,11 @@ void CResourceFileDownloadManager::DownloadFinished(const SHttpDownloadResult& r
                     return;
                 }
             }
+            else
+            {
+                // [PROJECT: GENESIS] Encrypt downloaded resource file on disk
+                EncryptResourceFileOnDisk(pResourceFile->GetName());
+            }
         }
     }
     else if (result.iErrorCode == 1007)

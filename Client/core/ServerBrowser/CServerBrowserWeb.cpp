@@ -3921,7 +3921,7 @@ bool CServerBrowserWeb::DoPulse()
 
     if (!m_documentReady)
     {
-        if (m_startupTimer.Get() >= 8000)
+        if (m_startupTimer.Get() >= 30000)
         {
             WriteDebugEvent("CEF startup watchdog: document ready timed out, falling back to native CEGUI menu");
             m_initialisationFailed = true;

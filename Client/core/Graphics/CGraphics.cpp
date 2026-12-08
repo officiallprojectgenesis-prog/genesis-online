@@ -1547,8 +1547,23 @@ bool CGraphics::CreateStandardDXFontWithCustomScale(eFontType fontType, float fS
 bool CGraphics::LoadAdditionalDXFont(std::string strFontPath, std::string strFontName, unsigned int uiHeight, bool bBold, DWORD ulQuality,
                                      ID3DXFont** ppD3DXFont)
 {
-    int  iLoaded = AddFontResourceEx(strFontPath.c_str(), FR_PRIVATE, 0);
-    bool bFontResourceAdded = (iLoaded > 0);
+    HANDLE hMemFont = nullptr;
+    bool   bFontResourceAdded = false;
+    if (IsEncryptedResourceFile(strFontPath))
+    {
+        std::vector<char> fontBuf;
+        if (FileLoad(strFontPath, fontBuf) && !fontBuf.empty())
+        {
+            DWORD nFonts = 0;
+            hMemFont = AddFontMemResourceEx(fontBuf.data(), static_cast<DWORD>(fontBuf.size()), nullptr, &nFonts);
+            bFontResourceAdded = (hMemFont != nullptr && nFonts > 0);
+        }
+    }
+    else
+    {
+        int iLoaded = AddFontResourceEx(strFontPath.c_str(), FR_PRIVATE, 0);
+        bFontResourceAdded = (iLoaded > 0);
+    }
 
     int iWeight = bBold ? FW_BOLD : FW_NORMAL;
     *ppD3DXFont = NULL;
@@ -1563,7 +1578,10 @@ bool CGraphics::LoadAdditionalDXFont(std::string strFontPath, std::string strFon
 
     if (!bSuccess && bFontResourceAdded)
     {
-        RemoveFontResourceEx(strFontPath.c_str(), FR_PRIVATE, 0);
+        if (hMemFont)
+            RemoveFontMemResourceEx(hMemFont);
+        else
+            RemoveFontResourceEx(strFontPath.c_str(), FR_PRIVATE, 0);
     }
 
     if (!bFontResourceAdded)

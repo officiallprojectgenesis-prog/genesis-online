@@ -94,8 +94,19 @@ void CFileTextureItem::CreateUnderlyingData(const SString& strFilename, bool bMi
 {
     assert(!m_pD3DTexture);
 
+    std::vector<char> decryptedData;
+    const bool        bFromMemory = IsEncryptedResourceFile(strFilename);
+    if (bFromMemory)
+    {
+        if (!FileLoad(strFilename, decryptedData) || decryptedData.empty())
+            return;
+    }
+
     D3DXIMAGE_INFO imageInfo;
-    if (FAILED(D3DXGetImageInfoFromFile(strFilename, &imageInfo)))
+    HRESULT        infoHr = bFromMemory
+                                ? D3DXGetImageInfoFromFileInMemory(decryptedData.data(), static_cast<UINT>(decryptedData.size()), &imageInfo)
+                                : D3DXGetImageInfoFromFile(strFilename, &imageInfo);
+    if (FAILED(infoHr))
         return;
 
     D3DFORMAT D3DFormat = (D3DFORMAT)format;
@@ -113,15 +124,25 @@ void CFileTextureItem::CreateUnderlyingData(const SString& strFilename, bool bMi
     if (imageInfo.ResourceType == D3DRTYPE_VOLUMETEXTURE)
     {
         // It's a volume texture!
-        if (FAILED(D3DXCreateVolumeTextureFromFileEx(m_pDevice, strFilename, uiSizeX, uiSizeY, D3DX_DEFAULT, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED,
-                                                     D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, (IDirect3DVolumeTexture9**)&m_pD3DTexture)))
+        HRESULT hr = bFromMemory
+                         ? D3DXCreateVolumeTextureFromFileInMemoryEx(m_pDevice, decryptedData.data(), static_cast<UINT>(decryptedData.size()), uiSizeX, uiSizeY,
+                                                                     D3DX_DEFAULT, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL,
+                                                                     NULL, (IDirect3DVolumeTexture9**)&m_pD3DTexture)
+                         : D3DXCreateVolumeTextureFromFileEx(m_pDevice, strFilename, uiSizeX, uiSizeY, D3DX_DEFAULT, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED,
+                                                             D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, (IDirect3DVolumeTexture9**)&m_pD3DTexture);
+        if (FAILED(hr))
             return;
     }
     else if (imageInfo.ResourceType == D3DRTYPE_CUBETEXTURE)
     {
         // It's a cubemap texture!
-        if (FAILED(D3DXCreateCubeTextureFromFileEx(m_pDevice, strFilename, uiSizeX, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0,
-                                                   NULL, NULL, (IDirect3DCubeTexture9**)&m_pD3DTexture)))
+        HRESULT hr = bFromMemory
+                         ? D3DXCreateCubeTextureFromFileInMemoryEx(m_pDevice, decryptedData.data(), static_cast<UINT>(decryptedData.size()), uiSizeX, iMipMaps, 0,
+                                                                   D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL,
+                                                                   (IDirect3DCubeTexture9**)&m_pD3DTexture)
+                         : D3DXCreateCubeTextureFromFileEx(m_pDevice, strFilename, uiSizeX, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0,
+                                                           NULL, NULL, (IDirect3DCubeTexture9**)&m_pD3DTexture);
+        if (FAILED(hr))
             return;
     }
     else
@@ -134,8 +155,13 @@ void CFileTextureItem::CreateUnderlyingData(const SString& strFilename, bool bMi
         if (uiSizeY == D3DX_DEFAULT)
             uiSizeY = D3DX_DEFAULT_NONPOW2;
 
-        if (FAILED(D3DXCreateTextureFromFileEx(m_pDevice, strFilename, uiSizeX, uiSizeY, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0,
-                                               NULL, NULL, (IDirect3DTexture9**)&m_pD3DTexture)))
+        HRESULT hr = bFromMemory
+                         ? D3DXCreateTextureFromFileInMemoryEx(m_pDevice, decryptedData.data(), static_cast<UINT>(decryptedData.size()), uiSizeX, uiSizeY,
+                                                               iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL,
+                                                               (IDirect3DTexture9**)&m_pD3DTexture)
+                         : D3DXCreateTextureFromFileEx(m_pDevice, strFilename, uiSizeX, uiSizeY, iMipMaps, 0, D3DFormat, D3DPOOL_MANAGED, D3DX_DEFAULT,
+                                                       D3DX_DEFAULT, 0, NULL, NULL, (IDirect3DTexture9**)&m_pD3DTexture);
+        if (FAILED(hr))
             return;
 
         // Update surface size if it's a normal texture

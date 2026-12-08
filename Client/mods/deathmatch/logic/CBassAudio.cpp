@@ -228,6 +228,15 @@ bool CBassAudio::BeginLoadingMedia()
         */
         long lCreateFlags = BASS_MUSIC_PRESCAN | BASS_STREAM_DECODE;
 
+        if (!m_pBuffer && IsEncryptedResourceFile(m_strPath))
+        {
+            if (FileLoad(m_strPath, m_DecryptedBuffer) && !m_DecryptedBuffer.empty())
+            {
+                m_pBuffer = m_DecryptedBuffer.data();
+                m_uiBufferLength = static_cast<unsigned int>(m_DecryptedBuffer.size());
+            }
+        }
+
         if (!m_pBuffer)
         {
             m_pSound = BASS_StreamCreateFile(false, FromUTF8(m_strPath), 0, 0, lCreateFlags | BASS_UNICODE);

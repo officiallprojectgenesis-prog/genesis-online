@@ -54,6 +54,8 @@ public:
     static bool ShowMessageDialog(const std::string& title, const std::string& message, unsigned int flags);
     static bool CloseMessageDialog();
     bool        IsAvailable() const { return m_webView != nullptr && m_widget != nullptr; }
+    bool        IsDocumentReady() const { return m_documentReady; }
+    bool        HasInitialisationFailed() const { return m_initialisationFailed; }
     bool        DoPulse();
     void        DrawLoadingPlaceholder();
 

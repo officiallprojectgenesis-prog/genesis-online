@@ -20,6 +20,9 @@
 #include "SharedUtil.IntTypes.h"
 #include "SharedUtil.Misc.h"
 #include "SharedUtil.Buffer.h"
+#ifdef MTA_CLIENT
+    #include "GenesisResourceCrypt.h"
+#endif
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -201,10 +204,32 @@ bool SharedUtil::FileLoad(std::nothrow_t, const SString& filePath, SString& outB
     if (handle == INVALID_HANDLE_VALUE)
         return false;
 
-    if (offset > 0)
+    bool   bIsGenesisEncrypted = false;
+    DWORD  effectiveOffset = static_cast<DWORD>(offset);
+    DWORD  effectiveFileSize = fileSize;
+#ifdef MTA_CLIENT
+    if (fileSize >= GenesisCrypt::MAGIC_SIZE)
+    {
+        unsigned char magicBuf[GenesisCrypt::MAGIC_SIZE]{};
+        DWORD         magicRead = 0;
+        if (ReadFile(handle, magicBuf, static_cast<DWORD>(GenesisCrypt::MAGIC_SIZE), &magicRead, nullptr) && magicRead == GenesisCrypt::MAGIC_SIZE &&
+            GenesisCrypt::HasMagic(magicBuf, GenesisCrypt::MAGIC_SIZE))
+        {
+            bIsGenesisEncrypted = true;
+            effectiveFileSize -= static_cast<DWORD>(GenesisCrypt::MAGIC_SIZE);
+            if (effectiveOffset >= effectiveFileSize)
+            {
+                CloseHandle(handle);
+                return true;
+            }
+            effectiveOffset += static_cast<DWORD>(GenesisCrypt::MAGIC_SIZE);
+        }
+    }
+#endif
+
     {
         LARGE_INTEGER seek{};
-        seek.QuadPart = static_cast<LONGLONG>(offset);
+        seek.QuadPart = static_cast<LONGLONG>(effectiveOffset);
         if (!SetFilePointerEx(handle, seek, nullptr, FILE_BEGIN))
         {
             CloseHandle(handle);
@@ -212,7 +237,7 @@ bool SharedUtil::FileLoad(std::nothrow_t, const SString& filePath, SString& outB
         }
     }
 
-    DWORD numBytesToRead = fileSize - static_cast<DWORD>(offset);
+    DWORD numBytesToRead = fileSize - effectiveOffset;
 
     if (static_cast<size_t>(numBytesToRead) > maxSize)
         numBytesToRead = static_cast<DWORD>(maxSize);
@@ -242,6 +267,11 @@ bool SharedUtil::FileLoad(std::nothrow_t, const SString& filePath, SString& outB
         outBuffer.clear();
         return false;
     }
+
+#ifdef MTA_CLIENT
+    if (bIsGenesisEncrypted)
+        GenesisCrypt::XorStreamInPlace(&outBuffer[0], numBytesFromRead, offset);
+#endif
 
     CloseHandle(handle);
     return true;
@@ -382,8 +412,30 @@ bool SharedUtil::FileLoad(const SString& strFilename, std::vector<char>& buffer,
 #endif
     int size = static_cast<int>(std::min<int64>(INT_MAX, rawSize));
 
-    iOffset = std::min(iOffset, size);
-    fseek(fh, iOffset, SEEK_SET);
+    bool bIsGenesisEncrypted = false;
+    int  diskOffset = iOffset;
+#ifdef MTA_CLIENT
+    if (size >= static_cast<int>(GenesisCrypt::MAGIC_SIZE))
+    {
+        fseek(fh, 0, SEEK_SET);
+        unsigned char magicBuf[GenesisCrypt::MAGIC_SIZE]{};
+        if (fread(magicBuf, 1, GenesisCrypt::MAGIC_SIZE, fh) == GenesisCrypt::MAGIC_SIZE &&
+            GenesisCrypt::HasMagic(magicBuf, GenesisCrypt::MAGIC_SIZE))
+        {
+            bIsGenesisEncrypted = true;
+            size -= static_cast<int>(GenesisCrypt::MAGIC_SIZE);
+            iOffset = std::min(iOffset, size);
+            diskOffset = static_cast<int>(GenesisCrypt::MAGIC_SIZE) + iOffset;
+        }
+    }
+#endif
+    if (!bIsGenesisEncrypted)
+    {
+        iOffset = std::min(iOffset, size);
+        diskOffset = iOffset;
+    }
+
+    fseek(fh, diskOffset, SEEK_SET);
     size -= iOffset;
 
     int bytesRead = 0;
@@ -400,6 +452,10 @@ bool SharedUtil::FileLoad(const SString& strFilename, std::vector<char>& buffer,
             return false;
         }
         bytesRead = fread(&buffer.at(0), 1, size, fh);
+#ifdef MTA_CLIENT
+        if (bIsGenesisEncrypted && bytesRead > 0)
+            GenesisCrypt::XorStreamInPlace(&buffer.at(0), static_cast<size_t>(bytesRead), static_cast<size_t>(iOffset));
+#endif
     }
     fclose(fh);
     return bytesRead == size;
@@ -1907,6 +1963,43 @@ done:
     CloseHandle(fh);
     if (!ok)
         outBuffer.clear();
+#ifdef MTA_CLIENT
+    else if (!outBuffer.empty())
+        GenesisCrypt::DecryptStringInPlace(outBuffer);
+#endif
     return ok;
 }
+
+#ifdef MTA_CLIENT
+bool SharedUtil::IsEncryptedResourceFile(const SString& filePath) noexcept
+{
+    FILE* fh = File::Fopen(filePath, "rb");
+    if (!fh)
+        return false;
+    unsigned char magicBuf[GenesisCrypt::MAGIC_SIZE]{};
+    const size_t  n = fread(magicBuf, 1, GenesisCrypt::MAGIC_SIZE, fh);
+    fclose(fh);
+    return n == GenesisCrypt::MAGIC_SIZE && GenesisCrypt::HasMagic(magicBuf, GenesisCrypt::MAGIC_SIZE);
+}
+
+bool SharedUtil::EncryptResourceFileOnDisk(const SString& filePath)
+{
+    if (IsEncryptedResourceFile(filePath))
+        return true;
+
+    std::vector<char> plainBuf;
+    if (!FileLoad(filePath, plainBuf))
+        return false;
+
+    std::vector<char> encBuf(GenesisCrypt::MAGIC_SIZE + plainBuf.size());
+    std::memcpy(encBuf.data(), GenesisCrypt::MAGIC, GenesisCrypt::MAGIC_SIZE);
+    if (!plainBuf.empty())
+    {
+        std::memcpy(encBuf.data() + GenesisCrypt::MAGIC_SIZE, plainBuf.data(), plainBuf.size());
+        GenesisCrypt::XorStreamInPlace(encBuf.data() + GenesisCrypt::MAGIC_SIZE, plainBuf.size(), 0);
+    }
+
+    return FileSave(filePath, encBuf.data(), static_cast<unsigned long>(encBuf.size()), true);
+}
+#endif
 #endif

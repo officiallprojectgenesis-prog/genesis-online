@@ -40,6 +40,8 @@ namespace SharedUtil
 #if defined(_WIN32) && defined(MTA_CLIENT)
     bool GetFileAttributesExWithTimeout(const wchar_t* path, WIN32_FILE_ATTRIBUTE_DATA& attr, unsigned long timeoutMs) noexcept;
     bool FileLoadWithTimeout(const SString& filePath, SString& outBuffer, unsigned long timeoutMs) noexcept;
+    bool IsEncryptedResourceFile(const SString& filePath) noexcept;
+    bool EncryptResourceFileOnDisk(const SString& filePath);
 #endif
 
     //

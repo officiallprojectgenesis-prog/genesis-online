@@ -121,8 +121,9 @@ private:
     const SString m_strPath;
     const bool    m_b3D;
     const bool    m_bThrottle;
-    void*         m_pBuffer;
-    unsigned int  m_uiBufferLength;
+    void*             m_pBuffer;
+    unsigned int      m_uiBufferLength;
+    std::vector<char> m_DecryptedBuffer;
 
     bool  m_bPendingPlay;
     DWORD m_pSound;
