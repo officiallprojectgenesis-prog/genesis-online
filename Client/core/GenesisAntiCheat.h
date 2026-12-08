@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace GenesisAC
 {
@@ -238,9 +239,30 @@ namespace GenesisAC
                 const std::string relLower = ToLowerAscii(rel.generic_string());
                 if (it->is_directory(ec))
                 {
-                    if (relLower == "mods/deathmatch/resources" || relLower == "mods/deathmatch/cache" || relLower == "mods/deathmatch/priv" ||
-                        relLower == "mta/cache" || relLower == "mta/cef/cache" || relLower == "mta/logs" || relLower == "mta/dumps" ||
-                        relLower == "screenshots")
+                    if (relLower == "mods/deathmatch/resources")
+                    {
+                        // Auto-clean any manually dropped non-hashed resource folders/files
+                        std::error_code        resEc;
+                        std::vector<fs::path>  foreignEntries;
+                        for (fs::directory_iterator rIt(it->path(), fs::directory_options::skip_permission_denied, resEc), rEnd; rIt != rEnd;
+                             rIt.increment(resEc))
+                        {
+                            if (resEc)
+                                continue;
+                            const std::string entryName = ToLowerAscii(rIt->path().filename().string());
+                            if (!rIt->is_directory(resEc) || entryName.rfind("r_", 0) != 0 || entryName.size() != 18)
+                                foreignEntries.push_back(rIt->path());
+                        }
+                        for (const auto& foreignPath : foreignEntries)
+                        {
+                            std::error_code delEc;
+                            fs::remove_all(foreignPath, delEc);
+                            WriteDebugEvent(SString("GenesisAC: Auto-cleaned foreign resource entry: %s", foreignPath.filename().string().c_str()));
+                        }
+                        it.disable_recursion_pending();
+                    }
+                    else if (relLower == "mods/deathmatch/cache" || relLower == "mods/deathmatch/priv" || relLower == "mta/cache" ||
+                             relLower == "mta/cef/cache" || relLower == "mta/logs" || relLower == "mta/dumps" || relLower == "screenshots")
                     {
                         it.disable_recursion_pending();
                     }
@@ -252,6 +274,12 @@ namespace GenesisAC
                 const std::string extLower = ToLowerAscii(it->path().extension().string());
                 if (IsForbiddenExtension(extLower))
                 {
+                    std::error_code delEc;
+                    if (fs::remove(it->path(), delEc) && !delEc)
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Auto-cleaned forbidden file in client: %s", relLower.c_str()));
+                        continue;
+                    }
                     WriteDebugEvent(SString("GenesisAC: Blocked forbidden file in client: %s", relLower.c_str()));
                     TerminateProcess(GetCurrentProcess(), 0);
                     return;
@@ -261,6 +289,12 @@ namespace GenesisAC
                     auto mIt = clientManifest.find(relLower);
                     if (mIt == clientManifest.end())
                     {
+                        std::error_code delEc;
+                        if (fs::remove(it->path(), delEc) && !delEc)
+                        {
+                            WriteDebugEvent(SString("GenesisAC: Auto-cleaned unmanifested client binary: %s", relLower.c_str()));
+                            continue;
+                        }
                         WriteDebugEvent(SString("GenesisAC: Blocked unmanifested client binary: %s", relLower.c_str()));
                         TerminateProcess(GetCurrentProcess(), 0);
                         return;
@@ -313,6 +347,12 @@ namespace GenesisAC
                 auto mIt = gtaManifest.find(relLower);
                 if (mIt == gtaManifest.end())
                 {
+                    std::error_code delEc;
+                    if (fs::remove(it->path(), delEc) && !delEc)
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Auto-cleaned unmanifested GTA file: %s", relLower.c_str()));
+                        continue;
+                    }
                     WriteDebugEvent(SString("GenesisAC: Blocked unmanifested GTA file: %s", relLower.c_str()));
                     TerminateProcess(GetCurrentProcess(), 0);
                     return;

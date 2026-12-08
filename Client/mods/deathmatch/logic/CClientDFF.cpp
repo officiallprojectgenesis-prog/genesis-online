@@ -52,7 +52,7 @@ RpClump* CClientDFF::GetLoadedClump(ushort usModelId)
         m_pManager->GetModelRequestManager()->RequestBlocking(usModelId, "CClientDFF::LoadDFF");
 
         // Attempt loading it
-        if (!m_bIsRawData)  // We have file
+        if (!m_bIsRawData && !IsEncryptedResourceFile(m_strDffFilename))  // We have unencrypted file
         {
             if (g_pCore->GetNetwork()->CheckFile("dff", m_strDffFilename))
             {
@@ -60,11 +60,14 @@ RpClump* CClientDFF::GetLoadedClump(ushort usModelId)
                 info.pClump = g_pGame->GetRenderWare()->ReadDFF(m_strDffFilename, SString(), usModelId, CClientVehicleManager::IsValidModel(usModelId));
             }
         }
-        else  // We have raw data
+        else  // We have raw data or encrypted file
         {
-            info.pClump = g_pGame->GetRenderWare()->ReadDFF(NULL, m_RawDataBuffer, usModelId, CClientVehicleManager::IsValidModel(usModelId));
+            if (m_RawDataBuffer.empty() && !m_strDffFilename.empty())
+                FileLoad(std::nothrow, m_strDffFilename, m_RawDataBuffer);
+            if (!m_RawDataBuffer.empty())
+                info.pClump = g_pGame->GetRenderWare()->ReadDFF(NULL, m_RawDataBuffer, usModelId, CClientVehicleManager::IsValidModel(usModelId));
 
-            // Remove raw data from memory (can only do one replace when using raw data)
+            // Remove raw data from memory
             ClearRawData();
         }
     }
