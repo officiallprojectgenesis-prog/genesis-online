@@ -1643,7 +1643,38 @@ bool CClientGame::IsNametagValid(const char* szNick)
 
 bool CClientGame::IsNickValid(const char* szNick)
 {
-    return ::IsNickValid(szNick);
+    size_t sizeNick = strlen(szNick);
+    if (sizeNick < MIN_PLAYER_NICK_LENGTH || sizeNick > MAX_PLAYER_NICK_LENGTH)
+    {
+        return false;
+    }
+
+    // [PROJECT: GENESIS] Allow ASCII visible chars (33..126, except '`') and UTF-8 Georgian (U+10A0..U+10FF, U+1C90..U+1CBF)
+    for (size_t i = 0; i < sizeNick;)
+    {
+        unsigned char b0 = static_cast<unsigned char>(szNick[i]);
+        if (b0 >= 33 && b0 <= 126)
+        {
+            if (b0 == '`')
+                return false;
+            i += 1;
+            continue;
+        }
+        if (b0 == 0xE1 && i + 2 < sizeNick)
+        {
+            unsigned char b1 = static_cast<unsigned char>(szNick[i + 1]);
+            unsigned char b2 = static_cast<unsigned char>(szNick[i + 2]);
+            uint32_t      cp = ((b0 & 0x0Fu) << 12) | ((b1 & 0x3Fu) << 6) | (b2 & 0x3Fu);
+            if ((b1 & 0xC0u) == 0x80u && (b2 & 0xC0u) == 0x80u && ((cp >= 0x10A0u && cp <= 0x10FFu) || (cp >= 0x1C90u && cp <= 0x1CBFu)))
+            {
+                i += 3;
+                continue;
+            }
+        }
+        return false;
+    }
+
+    return true;
 }
 
 void CClientGame::ShowNetstat(int iCmd)
