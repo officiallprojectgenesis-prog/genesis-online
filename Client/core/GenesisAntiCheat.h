@@ -158,6 +158,56 @@ namespace GenesisAC
         return s_allowed.find(nameLower) != s_allowed.end();
     }
 
+    inline bool LoadSignedGtaManifest(const SString& gtaDir, std::unordered_map<std::string, std::string>& outHashes)
+    {
+        outHashes.clear();
+        const SString manifestPath = PathJoin(gtaDir, "genesis-gta.manifest");
+        SString       content;
+        if (!SharedUtil::FileLoad(std::nothrow, manifestPath, content) || content.empty())
+            return false;
+
+        // Normalize CRLF -> LF
+        std::string text = content;
+        text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+
+        const size_t firstNl = text.find('\n');
+        if (firstNl == std::string::npos || text.rfind("SIG=", 0) != 0)
+            return false;
+
+        const std::string sig = ToLowerAscii(text.substr(4, firstNl - 4));
+        if (sig.size() != 64)
+            return false;
+
+        std::string body = text.substr(firstNl + 1);
+        while (!body.empty() && body.back() == '\n')
+            body.pop_back();
+
+        const std::string salt = DeriveTokenSalt();
+        const std::string verifyPayload = salt + "\n" + body + "\n" + salt;
+        const std::string expectedSig = ToLowerAscii(SharedUtil::GenerateSha256HexString(SStringX(verifyPayload.data(), verifyPayload.size())));
+        if (sig != expectedSig)
+            return false;
+
+        size_t pos = 0;
+        while (pos < body.size())
+        {
+            const size_t nextNl = body.find('\n', pos);
+            const size_t end = (nextNl == std::string::npos) ? body.size() : nextNl;
+            const size_t eq = body.find('=', pos);
+            if (eq != std::string::npos && eq < end)
+            {
+                std::string rel = ToLowerAscii(body.substr(pos, eq - pos));
+                std::string hash = ToLowerAscii(body.substr(eq + 1, end - (eq + 1)));
+                if (!rel.empty() && hash.size() == 64)
+                    outHashes.emplace(std::move(rel), std::move(hash));
+            }
+            if (nextNl == std::string::npos)
+                break;
+            pos = nextNl + 1;
+        }
+        return !outHashes.empty();
+    }
+
     inline void ScanGameDirectories(const SString& gtaDir, const SString& clientDir)
     {
         namespace fs = std::filesystem;
@@ -171,7 +221,7 @@ namespace GenesisAC
             {
                 if (ec)
                     continue;
-                const fs::path rel = it->path().lexically_relative(clientRoot);
+                const fs::path    rel = it->path().lexically_relative(clientRoot);
                 const std::string relLower = ToLowerAscii(rel.generic_string());
                 if (it->is_directory(ec))
                 {
@@ -203,9 +253,17 @@ namespace GenesisAC
             }
         }
 
-        // 2. Scan gtaDir (skipping client subfolder)
+        // 2. Scan gtaDir against the launcher-signed dynamic manifest (allows any official bin.zip mod/asi/dll)
         if (!gtaDir.empty())
         {
+            std::unordered_map<std::string, std::string> gtaManifest;
+            if (!LoadSignedGtaManifest(gtaDir, gtaManifest))
+            {
+                WriteDebugEvent("GenesisAC: Missing or invalid signed GTA manifest (genesis-gta.manifest)");
+                TerminateProcess(GetCurrentProcess(), 0);
+                return;
+            }
+
             const fs::path gtaRoot = fs::weakly_canonical(fs::path(FromUTF8(gtaDir)), ec);
             for (fs::recursive_directory_iterator it(gtaRoot, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec))
             {
@@ -215,67 +273,42 @@ namespace GenesisAC
                 const std::string relLower = ToLowerAscii(rel.generic_string());
                 if (it->is_directory(ec))
                 {
-                    if (relLower == "client" || relLower == "cleo" || relLower == "modloader" || relLower == "moonloader")
-                    {
-                        if (relLower != "client")
-                        {
-                            WriteDebugEvent(SString("GenesisAC: Blocked forbidden GTA folder: %s", relLower.c_str()));
-                            TerminateProcess(GetCurrentProcess(), 0);
-                            return;
-                        }
+                    if (relLower == "client")
                         it.disable_recursion_pending();
-                    }
                     continue;
                 }
+                if (relLower == "genesis-gta.manifest")
+                    continue;
+
                 const std::string extLower = ToLowerAscii(it->path().extension().string());
-                if (IsForbiddenExtension(extLower))
+                const bool        bCheckHash = IsForbiddenExtension(extLower) || extLower == ".dll" ||
+                                        relLower == "data/handling.cfg" || relLower == "data/weapon.dat";
+                if (!bCheckHash)
+                    continue;
+
+                auto mIt = gtaManifest.find(relLower);
+                if (mIt == gtaManifest.end())
                 {
-                    WriteDebugEvent(SString("GenesisAC: Blocked forbidden file in GTA: %s", relLower.c_str()));
+                    WriteDebugEvent(SString("GenesisAC: Blocked unmanifested GTA file: %s", relLower.c_str()));
                     TerminateProcess(GetCurrentProcess(), 0);
                     return;
                 }
-                if (extLower == ".dll")
+
+                const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SString(it->path().string().c_str())));
+                if (actualHash != mIt->second)
                 {
-                    const std::string nameLower = ToLowerAscii(it->path().filename().string());
-                    if (!IsWhitelistedGtaRootDll(nameLower))
-                    {
-                        WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in GTA: %s", relLower.c_str()));
-                        TerminateProcess(GetCurrentProcess(), 0);
-                        return;
-                    }
+                    WriteDebugEvent(SString("GenesisAC: GTA file hash mismatch: %s", relLower.c_str()));
+                    TerminateProcess(GetCurrentProcess(), 0);
+                    return;
                 }
             }
         }
     }
 
-    inline void VerifyCriticalGameFiles(const SString& gtaDir)
+    inline void VerifyCriticalGameFiles(const SString&)
     {
-        if (gtaDir.empty())
-            return;
-
-        const SString handlingPath = PathJoin(gtaDir, "data", "handling.cfg");
-        if (FileExists(handlingPath))
-        {
-            const std::string hash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(handlingPath));
-            if (hash != "b6d06109441c342a000e8bec367ffac1bd949cd12690372dc01a2c025d6c0240")
-            {
-                WriteDebugEvent(SString("GenesisAC: handling.cfg integrity mismatch (%s)", hash.c_str()));
-                TerminateProcess(GetCurrentProcess(), 0);
-                return;
-            }
-        }
-
-        const SString weaponPath = PathJoin(gtaDir, "data", "weapon.dat");
-        if (FileExists(weaponPath))
-        {
-            const std::string hash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(weaponPath));
-            if (hash != "033b3db45a00464fd95cb28870c97b45b0712f0ac53f3e8c586c88aaa0a420f8")
-            {
-                WriteDebugEvent(SString("GenesisAC: weapon.dat integrity mismatch (%s)", hash.c_str()));
-                TerminateProcess(GetCurrentProcess(), 0);
-                return;
-            }
-        }
+        // Critical GTA file integrity (handling.cfg, weapon.dat, .asi, .dll) is verified dynamically
+        // against the launcher-signed genesis-gta.manifest in ScanGameDirectories().
     }
 
     inline void CheckLoadedModules(const std::wstring& gtaDirLower, const std::wstring& clientDirLower) noexcept
