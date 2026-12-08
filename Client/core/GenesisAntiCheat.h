@@ -258,17 +258,6 @@ namespace GenesisAC
                 }
                 if (extLower == ".dll" || extLower == ".exe")
                 {
-                    if (extLower == ".dll")
-                    {
-                        const std::string nameLower = ToLowerAscii(it->path().filename().string());
-                        if (!IsWhitelistedClientDll(nameLower))
-                        {
-                            WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in client: %s", relLower.c_str()));
-                            TerminateProcess(GetCurrentProcess(), 0);
-                            return;
-                        }
-                    }
-
                     auto mIt = clientManifest.find(relLower);
                     if (mIt == clientManifest.end())
                     {
