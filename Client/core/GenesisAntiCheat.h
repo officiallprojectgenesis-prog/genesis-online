@@ -158,10 +158,10 @@ namespace GenesisAC
         return s_allowed.find(nameLower) != s_allowed.end();
     }
 
-    inline bool LoadSignedGtaManifest(const SString& gtaDir, std::unordered_map<std::string, std::string>& outHashes)
+    inline bool LoadSignedManifest(const SString& dir, const char* filename, std::unordered_map<std::string, std::string>& outHashes)
     {
         outHashes.clear();
-        const SString manifestPath = PathJoin(gtaDir, "genesis-gta.manifest");
+        const SString manifestPath = PathJoin(dir, filename);
         SString       content;
         if (!SharedUtil::FileLoad(std::nothrow, manifestPath, content) || content.empty())
             return false;
@@ -213,9 +213,17 @@ namespace GenesisAC
         namespace fs = std::filesystem;
         std::error_code ec;
 
-        // 1. Scan clientDir (skipping dynamic cache/resource/log folders)
+        // 1. Scan clientDir against official DLL whitelist + launcher-signed SHA-256 manifest (blocks Proxy DLLs)
         if (!clientDir.empty())
         {
+            std::unordered_map<std::string, std::string> clientManifest;
+            if (!LoadSignedManifest(clientDir, "genesis-client.manifest", clientManifest))
+            {
+                WriteDebugEvent("GenesisAC: Missing or invalid signed client manifest (genesis-client.manifest)");
+                TerminateProcess(GetCurrentProcess(), 0);
+                return;
+            }
+
             const fs::path clientRoot = fs::weakly_canonical(fs::path(FromUTF8(clientDir)), ec);
             for (fs::recursive_directory_iterator it(clientRoot, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec))
             {
@@ -233,6 +241,9 @@ namespace GenesisAC
                     }
                     continue;
                 }
+                if (relLower == "genesis-client.manifest")
+                    continue;
+
                 const std::string extLower = ToLowerAscii(it->path().extension().string());
                 if (IsForbiddenExtension(extLower))
                 {
@@ -240,12 +251,31 @@ namespace GenesisAC
                     TerminateProcess(GetCurrentProcess(), 0);
                     return;
                 }
-                if (extLower == ".dll")
+                if (extLower == ".dll" || extLower == ".exe")
                 {
-                    const std::string nameLower = ToLowerAscii(it->path().filename().string());
-                    if (!IsWhitelistedClientDll(nameLower))
+                    if (extLower == ".dll")
                     {
-                        WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in client: %s", relLower.c_str()));
+                        const std::string nameLower = ToLowerAscii(it->path().filename().string());
+                        if (!IsWhitelistedClientDll(nameLower))
+                        {
+                            WriteDebugEvent(SString("GenesisAC: Blocked unauthorized DLL in client: %s", relLower.c_str()));
+                            TerminateProcess(GetCurrentProcess(), 0);
+                            return;
+                        }
+                    }
+
+                    auto mIt = clientManifest.find(relLower);
+                    if (mIt == clientManifest.end())
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Blocked unmanifested client binary: %s", relLower.c_str()));
+                        TerminateProcess(GetCurrentProcess(), 0);
+                        return;
+                    }
+
+                    const std::string actualHash = ToLowerAscii(SharedUtil::GenerateSha256HexStringFromFile(SString(it->path().string().c_str())));
+                    if (actualHash != mIt->second)
+                    {
+                        WriteDebugEvent(SString("GenesisAC: Client binary hash mismatch (Proxy DLL / tamper): %s", relLower.c_str()));
                         TerminateProcess(GetCurrentProcess(), 0);
                         return;
                     }
@@ -257,7 +287,7 @@ namespace GenesisAC
         if (!gtaDir.empty())
         {
             std::unordered_map<std::string, std::string> gtaManifest;
-            if (!LoadSignedGtaManifest(gtaDir, gtaManifest))
+            if (!LoadSignedManifest(gtaDir, "genesis-gta.manifest", gtaManifest))
             {
                 WriteDebugEvent("GenesisAC: Missing or invalid signed GTA manifest (genesis-gta.manifest)");
                 TerminateProcess(GetCurrentProcess(), 0);
