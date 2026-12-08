@@ -26,6 +26,7 @@
 #include "StdInc.h"
 #include "CEGUIDefaultResourceProvider.h"
 #include "CEGUIExceptions.h"
+#include "../../../Shared/sdk/GenesisResourceCrypt.h"
 
 #include <fstream>
 
@@ -97,6 +98,17 @@ namespace CEGUI
         }
 
         dataFile.close();
+
+        if (GenesisCrypt::HasMagic(buffer, static_cast<size_t>(size)))
+        {
+            const size_t plainSize = static_cast<size_t>(size) - GenesisCrypt::MAGIC_SIZE;
+            if (plainSize > 0)
+            {
+                std::memmove(buffer, buffer + GenesisCrypt::MAGIC_SIZE, plainSize);
+                GenesisCrypt::XorStreamInPlace(buffer, plainSize, 0);
+            }
+            size = static_cast<std::streampos>(plainSize);
+        }
 
         //memcpy(container->getDataPtr(), buffer, size);
         output.setData(buffer);

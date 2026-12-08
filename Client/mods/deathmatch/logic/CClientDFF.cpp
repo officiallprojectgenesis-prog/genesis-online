@@ -137,6 +137,15 @@ bool CClientDFF::LoadFromFile(SString filePath)
     if (!FileExists(filePath))
         return false;
 
+    if (IsEncryptedResourceFile(filePath))
+    {
+        SString buffer;
+        if (!FileLoad(std::nothrow, filePath, buffer))
+            return false;
+        m_strDffFilename = std::move(filePath);
+        return LoadFromBuffer(std::move(buffer));
+    }
+
     if (!g_pCore->GetNetwork()->CheckFile("dff", filePath))
         return false;
 

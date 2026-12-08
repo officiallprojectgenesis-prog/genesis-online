@@ -90,7 +90,18 @@ void CDxFontItem::CreateUnderlyingData(uint uiSize, bool bBold, DWORD ulQuality)
 
     // Create the D3DX fonts
     FONT_PROPERTIES sFontProps;
-    if (GetFontProperties(LPCTSTR(m_strFullFilePath.c_str()), &sFontProps))
+    BOOL            bGotProps = FALSE;
+    if (IsEncryptedResourceFile(m_strFullFilePath))
+    {
+        std::vector<char> fontBuf;
+        if (FileLoad(m_strFullFilePath, fontBuf) && !fontBuf.empty())
+            bGotProps = GetFontPropertiesFromMemory(reinterpret_cast<LPBYTE>(fontBuf.data()), static_cast<DWORD>(fontBuf.size()), &sFontProps);
+    }
+    else
+    {
+        bGotProps = GetFontProperties(LPCTSTR(m_strFullFilePath.c_str()), &sFontProps);
+    }
+    if (bGotProps)
         CCore::GetSingleton().GetGraphics()->LoadAdditionalDXFont(m_strFullFilePath, sFontProps.csName, static_cast<int>(std::floor(uiSize * 1.75f)), bBold,
                                                                   ulQuality, &m_pFntNormal);
 

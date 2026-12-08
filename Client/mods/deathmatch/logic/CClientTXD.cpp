@@ -181,6 +181,32 @@ bool CClientTXD::LoadFromFile(SString filePath)
 {
     m_strFilename = std::move(filePath);
 
+    if (IsEncryptedResourceFile(m_strFilename))
+    {
+        SString fileData;
+        if (!FileLoad(std::nothrow, m_strFilename, fileData))
+            return false;
+
+        g_pClientGame->GetResourceManager()->ValidateResourceFile(m_strFilename, fileData.data(), fileData.size());
+        if (!g_pCore->GetNetwork()->CheckFile("txd", "", fileData.data(), fileData.size()))
+        {
+            NeonAsset::SecureWipe(fileData.data(), fileData.size());
+            return false;
+        }
+
+        if (!g_pGame->GetRenderWare()->ModelInfoTXDLoadTextures(&m_ReplacementTextures, NULL, fileData, m_bFilteringEnabled))
+        {
+            NeonAsset::SecureWipe(fileData.data(), fileData.size());
+            return false;
+        }
+
+        g_pGame->GetRenderWare()->ModelInfoTXDRemoveTextures(&m_ReplacementTextures);
+        m_ReplacementTextures = SReplacementTextures();
+
+        m_FileData = std::move(fileData);
+        return true;
+    }
+
     SString strUseFilename;
 
     if (!GetFilenameToUse(strUseFilename))
@@ -258,6 +284,12 @@ void CClientTXD::Restream(unsigned short usModelID)
 // Return filename to use, or false if not valid
 bool CClientTXD::GetFilenameToUse(SString& strOutFilename)
 {
+    if (IsEncryptedResourceFile(m_strFilename))
+    {
+        strOutFilename = m_strFilename;
+        return true;
+    }
+
     g_pClientGame->GetResourceManager()->ValidateResourceFile(m_strFilename, nullptr, 0);
     if (!g_pCore->GetNetwork()->CheckFile("txd", m_strFilename))
         return false;

@@ -94,4 +94,24 @@ namespace GenesisCrypt
         buf.resize(plainSize);
         return true;
     }
+
+    inline std::string HashResourceName(const std::string& name)
+    {
+        uint64_t h1 = 0xCBF29CE484222325ULL;
+        uint64_t h2 = 0x84222325CBF29CE4ULL;
+        for (unsigned char c : name)
+        {
+            if (c >= 'A' && c <= 'Z')
+                c = static_cast<unsigned char>(c + 32);
+            h1 = (h1 ^ c) * 0x100000001B3ULL;
+            h2 = (h2 ^ static_cast<uint64_t>(c + 0x5A)) * 0x9E3779B97F4A7C15ULL;
+        }
+        h1 = MixBlockKeystream(h1);
+        static constexpr char HEX[] = "0123456789abcdef";
+        std::string           out = "r_";
+        out.reserve(18);
+        for (int i = 15; i >= 0; --i)
+            out.push_back(HEX[(h1 >> (i * 4)) & 0xF]);
+        return out;
+    }
 }  // namespace GenesisCrypt

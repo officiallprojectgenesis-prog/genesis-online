@@ -91,7 +91,8 @@ bool CClientColModel::LoadFromFile(SString filePath)
 
     g_pClientGame->GetResourceManager()->ValidateResourceFile(filePath, buffer.data(), buffer.size());
 
-    if (!g_pCore->GetNetwork()->CheckFile("col", filePath, buffer.data(), buffer.size()))
+    const SString checkPath = IsEncryptedResourceFile(filePath) ? SString() : filePath;
+    if (!g_pCore->GetNetwork()->CheckFile("col", checkPath, buffer.data(), buffer.size()))
         return false;
 
     m_pColModel = g_pGame->GetRenderWare()->ReadCOL(std::move(buffer));

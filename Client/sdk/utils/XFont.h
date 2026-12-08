@@ -99,71 +99,14 @@ typedef struct _tagTT_NAME_RECORD
     #define SWAPWORD(x) MAKEWORD(HIBYTE(x), LOBYTE(x))
     #define SWAPLONG(x) MAKELONG(SWAPWORD(HIWORD(x)), SWAPWORD(LOWORD(x)))
 
-BOOL GetFontProperties(LPCTSTR lpszFilePath, FONT_PROPERTIES* lpFontPropsX)
+BOOL GetFontPropertiesFromMemory(LPBYTE lpMapAddress, DWORD dwFileSize, FONT_PROPERTIES* lpFontPropsX)
 {
+    if (!lpMapAddress || dwFileSize < sizeof(TT_OFFSET_TABLE) || !lpFontPropsX)
+        return FALSE;
+
     FONT_PROPERTIES_ANSI  fp;
     FONT_PROPERTIES_ANSI* lpFontProps = &fp;
-
     memset(lpFontProps, 0, sizeof(FONT_PROPERTIES_ANSI));
-
-    HANDLE hFile = INVALID_HANDLE_VALUE;
-    hFile = ::CreateFile(lpszFilePath,
-                         GENERIC_READ,  // | GENERIC_WRITE,
-                         0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-
-    if (hFile == INVALID_HANDLE_VALUE)
-    {
-        // Windows 8 fix
-        hFile = ::CreateFile(lpszFilePath,
-                             GENERIC_READ,  // | GENERIC_WRITE,
-                             FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    }
-
-    if (hFile == INVALID_HANDLE_VALUE)
-    {
-        // TRACE(_T("ERROR:  failed to open '%s'\n"), lpszFilePath);
-        // TRACE(_T("ERROR: %s failed\n"), _T("CreateFile"));
-        return FALSE;
-    }
-
-    // get the file size
-    DWORD dwFileSize = ::GetFileSize(hFile, NULL);
-
-    if (dwFileSize == INVALID_FILE_SIZE)
-    {
-        // TRACE(_T("ERROR: %s failed\n"), _T("GetFileSize"));
-        ::CloseHandle(hFile);
-        return FALSE;
-    }
-
-    // TRACE(_T("dwFileSize = %d\n"), dwFileSize);
-
-    // Create a file mapping object that is the current size of the file
-    HANDLE hMappedFile = NULL;
-    hMappedFile = ::CreateFileMapping(hFile, NULL,
-                                      PAGE_READONLY,  // PAGE_READWRITE,
-                                      0, dwFileSize, NULL);
-
-    if (hMappedFile == NULL)
-    {
-        // TRACE(_T("ERROR: %s failed\n"), _T("CreateFileMapping"));
-        ::CloseHandle(hFile);
-        return FALSE;
-    }
-
-    LPBYTE lpMapAddress = (LPBYTE)::MapViewOfFile(hMappedFile,    // handle to file-mapping object
-                                                  FILE_MAP_READ,  // FILE_MAP_WRITE,            // access mode
-                                                  0,              // high-order DWORD of offset
-                                                  0,              // low-order DWORD of offset
-                                                  0);             // number of bytes to map
-
-    if (lpMapAddress == NULL)
-    {
-        // TRACE(_T("ERROR: %s failed\n"), _T("MapViewOfFile"));
-        ::CloseHandle(hMappedFile);
-        ::CloseHandle(hFile);
-        return FALSE;
-    }
 
     BOOL bRetVal = FALSE;
     int  index = 0;
@@ -293,30 +236,62 @@ BOOL GetFontProperties(LPCTSTR lpszFilePath, FONT_PROPERTIES* lpFontPropsX)
         }
     }
 
-    ::UnmapViewOfFile(lpMapAddress);
-    ::CloseHandle(hMappedFile);
-    ::CloseHandle(hFile);
-
     if (lpFontProps->csName[0] == 0)
         STRNCPY(lpFontProps->csName, lpFontProps->csFamily, sizeof(lpFontProps->csName));
 
     memset(lpFontPropsX, 0, sizeof(FONT_PROPERTIES));
 
-    /*
-    ::MultiByteToWideChar(CP_ACP, 0, lpFontProps->csName, -1, lpFontPropsX->csName,
-        sizeof(lpFontPropsX->csName)/sizeof(TCHAR)-1);
-    ::MultiByteToWideChar(CP_ACP, 0, lpFontProps->csCopyright, -1, lpFontPropsX->csCopyright,
-        sizeof(lpFontPropsX->csCopyright)/sizeof(TCHAR)-1);
-    ::MultiByteToWideChar(CP_ACP, 0, lpFontProps->csTrademark, -1, lpFontPropsX->csTrademark,
-        sizeof(lpFontPropsX->csTrademark)/sizeof(TCHAR)-1);
-    ::MultiByteToWideChar(CP_ACP, 0, lpFontProps->csFamily, -1, lpFontPropsX->csFamily,
-        sizeof(lpFontPropsX->csFamily)/sizeof(TCHAR)-1);
-    */
-
     STRNCPY(lpFontPropsX->csName, lpFontProps->csName, sizeof(lpFontPropsX->csName));
     STRNCPY(lpFontPropsX->csCopyright, lpFontProps->csCopyright, sizeof(lpFontPropsX->csCopyright));
     STRNCPY(lpFontPropsX->csTrademark, lpFontProps->csTrademark, sizeof(lpFontPropsX->csTrademark));
     STRNCPY(lpFontPropsX->csFamily, lpFontProps->csFamily, sizeof(lpFontPropsX->csFamily));
+
+    return bRetVal;
+}
+
+BOOL GetFontProperties(LPCTSTR lpszFilePath, FONT_PROPERTIES* lpFontPropsX)
+{
+    HANDLE hFile = ::CreateFile(lpszFilePath,
+                                GENERIC_READ,
+                                0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+
+    if (hFile == INVALID_HANDLE_VALUE)
+    {
+        hFile = ::CreateFile(lpszFilePath,
+                             GENERIC_READ,
+                             FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    }
+
+    if (hFile == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    DWORD dwFileSize = ::GetFileSize(hFile, NULL);
+    if (dwFileSize == INVALID_FILE_SIZE)
+    {
+        ::CloseHandle(hFile);
+        return FALSE;
+    }
+
+    HANDLE hMappedFile = ::CreateFileMapping(hFile, NULL, PAGE_READONLY, 0, dwFileSize, NULL);
+    if (hMappedFile == NULL)
+    {
+        ::CloseHandle(hFile);
+        return FALSE;
+    }
+
+    LPBYTE lpMapAddress = (LPBYTE)::MapViewOfFile(hMappedFile, FILE_MAP_READ, 0, 0, 0);
+    if (lpMapAddress == NULL)
+    {
+        ::CloseHandle(hMappedFile);
+        ::CloseHandle(hFile);
+        return FALSE;
+    }
+
+    BOOL bRetVal = GetFontPropertiesFromMemory(lpMapAddress, dwFileSize, lpFontPropsX);
+
+    ::UnmapViewOfFile(lpMapAddress);
+    ::CloseHandle(hMappedFile);
+    ::CloseHandle(hFile);
 
     return bRetVal;
 }
