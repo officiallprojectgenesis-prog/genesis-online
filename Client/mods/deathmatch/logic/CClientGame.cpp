@@ -1643,30 +1643,7 @@ bool CClientGame::IsNametagValid(const char* szNick)
 
 bool CClientGame::IsNickValid(const char* szNick)
 {
-    // Grab the size of the nick. Check that it's within the player
-    size_t sizeNick = strlen(szNick);
-    if (sizeNick < MIN_PLAYER_NICK_LENGTH || sizeNick > MAX_PLAYER_NICK_LENGTH)
-    {
-        return false;
-    }
-
-    // Check that each character is valid (visible characters exluding space)
-    unsigned char ucTemp;
-    for (size_t i = 0; i < sizeNick; i++)
-    {
-        ucTemp = szNick[i];
-        if (ucTemp < 33 || ucTemp > 126)
-        {
-            return false;
-        }
-        if (ucTemp == '`')  // Match server-side CheckNickProvided backtick rejection
-        {
-            return false;
-        }
-    }
-
-    // Nickname is valid, return true
-    return true;
+    return ::IsNickValid(szNick);
 }
 
 void CClientGame::ShowNetstat(int iCmd)
