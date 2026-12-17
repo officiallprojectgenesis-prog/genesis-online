@@ -1327,6 +1327,54 @@ bool CGame::StaticProcessPacket(unsigned char ucPacketID, const NetServerPlayerI
         }
     }
 
+    // [PROJECT: GENESIS] Unwrap NetJoinEnvelope (112-byte net.so serial header) when
+    // Genesis-Android sends standard PACKET_ID_PLAYER_JOINDATA (4) over CMobileNetServer.
+    if (ucPacketID == PACKET_ID_PLAYER_JOINDATA && CMobileNetServer::IsMobileSocket(Socket) && pBitStream &&
+        pBitStream->GetNumberOfUnreadBits() >= 112 * 8)
+    {
+        const int savedOffset = pBitStream->GetReadOffsetAsBits();
+        unsigned short envBsVer = 0;
+        if (pBitStream->Read(envBsVer) && envBsVer == 0x0030)
+        {
+            char encodedSerial[32]{};
+            unsigned short extraLen = 0;
+            bool ok = pBitStream->Read(encodedSerial, sizeof(encodedSerial)) && pBitStream->Read(extraLen);
+            if (ok && pBitStream->GetNumberOfUnreadBits() >= static_cast<int>(extraLen) * 8)
+            {
+                pBitStream->SetReadOffsetAsBits(pBitStream->GetReadOffsetAsBits() + static_cast<int>(extraLen) * 8);
+                if (pBitStream->GetNumberOfUnreadBits() >= 28 + 23)
+                {
+                    pBitStream->SetReadOffsetAsBits(pBitStream->GetReadOffsetAsBits() + 28 + 23);
+                    unsigned short netRev = 0;
+                    unsigned short modDataLen = 0;
+                    if (pBitStream->ReadCompressed(netRev) && pBitStream->GetNumberOfUnreadBits() >= 23 + 16)
+                    {
+                        pBitStream->SetReadOffsetAsBits(pBitStream->GetReadOffsetAsBits() + 23);
+                        if (pBitStream->Read(modDataLen) && pBitStream->GetNumberOfUnreadBits() >= static_cast<int>(modDataLen) * 8)
+                        {
+                            pBitStream->SetReadOffsetAsBits(pBitStream->GetReadOffsetAsBits() + static_cast<int>(modDataLen) * 8);
+                            const int bitOff = pBitStream->GetReadOffsetAsBits();
+                            if (bitOff % 8 != 0)
+                                pBitStream->SetReadOffsetAsBits(bitOff + (8 - (bitOff % 8)));
+                        }
+                        else
+                            pBitStream->SetReadOffsetAsBits(savedOffset);
+                    }
+                    else
+                        pBitStream->SetReadOffsetAsBits(savedOffset);
+                }
+                else
+                    pBitStream->SetReadOffsetAsBits(savedOffset);
+            }
+            else
+                pBitStream->SetReadOffsetAsBits(savedOffset);
+        }
+        else
+        {
+            pBitStream->SetReadOffsetAsBits(savedOffset);
+        }
+    }
+
     // Translate the packet
     CPacket* pPacket = g_pGame->m_pPacketTranslator->Translate(Socket, static_cast<ePacketID>(ucPacketID), *pBitStream, pNetExtraInfo);
     if (pPacket)
