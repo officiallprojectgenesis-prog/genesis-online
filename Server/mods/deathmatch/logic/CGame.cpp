@@ -1341,6 +1341,9 @@ bool CGame::StaticProcessPacket(unsigned char ucPacketID, const NetServerPlayerI
         return bHandled;
     }
 
+    if (!pPacket && ucPacketID == PACKET_ID_PLAYER_JOINDATA && CMobileNetServer::IsMobileSocket(Socket))
+        CLogger::LogPrintf("Mobile Neon: PACKET_ID_PLAYER_JOINDATA Read() failed (unreadBits=%d)\n", pBitStream ? pBitStream->GetNumberOfUnreadBits() : -1);
+
     // [PROJECT: GENESIS] Log unhandled packet with hex payload summary
     CPacketLogger::LogPacket("IN", ucPacketID, Socket, pBitStream, true);
 

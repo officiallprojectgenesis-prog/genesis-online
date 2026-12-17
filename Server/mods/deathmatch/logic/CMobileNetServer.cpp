@@ -614,6 +614,7 @@ void DeliverMessage(MobileSession& s, ReliableMessage msg, std::vector<Dispatche
 
     if (id == 4) // ID_CONNECTION_REQUEST
     {
+        CLogger::LogPrintf("Mobile Neon: ID_CONNECTION_REQUEST from %s:%u\n", s.ipStr.c_str(), s.portHost);
         Bytes accept(15, 0);
         accept[0] = 14; // ID_CONNECTION_REQUEST_ACCEPTED
         std::memcpy(&accept[1], &s.addr.ipNetOrder, 4);
@@ -625,6 +626,7 @@ void DeliverMessage(MobileSession& s, ReliableMessage msg, std::vector<Dispatche
     }
     else if (id == 17) // ID_NEW_INCOMING_CONNECTION
     {
+        CLogger::LogPrintf("Mobile Neon: ID_NEW_INCOMING_CONNECTION from %s:%u\n", s.ipStr.c_str(), s.portHost);
         s.connected = true;
         if (!s.joinEmitted)
         {
@@ -659,6 +661,8 @@ void DeliverMessage(MobileSession& s, ReliableMessage msg, std::vector<Dispatche
     else if (id >= 99) // RID_USER_PACKET_ENUM + ePacketID
     {
         const unsigned char ucPacketId = static_cast<unsigned char>(id - 99);
+        if (ucPacketId == PACKET_ID_PLAYER_JOINDATA || ucPacketId == PACKET_ID_MTA_RESERVED_13)
+            CLogger::LogPrintf("Mobile Neon: rx game packet %u (%zu bytes) from %s:%u\n", ucPacketId, msg.payload.size(), s.ipStr.c_str(), s.portHost);
         Bytes body;
         if (msg.payload.size() > 1)
             body.assign(msg.payload.begin() + 1, msg.payload.end());
