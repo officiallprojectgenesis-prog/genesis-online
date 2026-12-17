@@ -2114,7 +2114,8 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
         const bool isMobileClient = bMobileSock ||
                                     (Packet.GetBitStreamVersion() <= 0x0030) ||
                                     (Packet.GetPlayerVersion().find("Android") != std::string::npos) ||
-                                    (Packet.GetPlayerVersion().find("Mobile") != std::string::npos);
+                                    (Packet.GetPlayerVersion().find("Mobile") != std::string::npos) ||
+                                    (Packet.GetPlayerVersion().find("29999") != std::string::npos);
         pPlayer->SetMobileClient(isMobileClient);
         CLogger::LogPrintf("CONNECT: %s detected as %s (BitStream: 0x%04X, NetVer: 0x%04X)\n", szNick, isMobileClient ? "MOBILE" : "PC",
                            Packet.GetBitStreamVersion(), Packet.GetNetVersion());
