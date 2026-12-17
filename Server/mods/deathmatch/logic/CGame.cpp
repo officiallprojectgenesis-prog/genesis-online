@@ -2083,8 +2083,16 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
     std::string strGenesisNick;
     const char* szNick = Packet.GetNick();
     const std::string& rawJoinExt = Packet.GetNeonIdentityTicket();
+    constexpr const char kGenesisMobPrefix[] = "GENESIS_MOB1:PG2026M0B1L3S3CR3T9X7K|";
+    const bool         isGenesisMobExt = rawJoinExt.rfind(kGenesisMobPrefix, 0) == 0;
     const bool         isGenesisNickExt = rawJoinExt.rfind("GENESIS_NICK:", 0) == 0;
-    if (isGenesisNickExt)
+    if (isGenesisMobExt)
+    {
+        strGenesisNick = rawJoinExt.substr(sizeof(kGenesisMobPrefix) - 1);
+        if (!strGenesisNick.empty() && IsNickValid(strGenesisNick.c_str()) && CheckNickProvided(strGenesisNick.c_str()))
+            szNick = strGenesisNick.c_str();
+    }
+    else if (isGenesisNickExt)
     {
         strGenesisNick = rawJoinExt.substr(13);
         if (!strGenesisNick.empty() && IsNickValid(strGenesisNick.c_str()) && CheckNickProvided(strGenesisNick.c_str()))
@@ -2095,7 +2103,7 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
     {
         SNeonIdentityClaims neonIdentity;
         const ENeonAuthMode neonAuthMode = m_pMainConfig->GetNeonAuthMode();
-        const bool          hasNeonTicket = !isGenesisNickExt && !rawJoinExt.empty();
+        const bool          hasNeonTicket = !isGenesisNickExt && !isGenesisMobExt && !rawJoinExt.empty();
         if (m_pMainConfig->GetNeonAuthAutomatic() && neonAuthMode == ENeonAuthMode::Required &&
             (!m_pNeonServerAnnouncer || !m_pNeonServerAnnouncer->IsIdentityActive()))
         {
@@ -2170,6 +2178,12 @@ void CGame::Packet_PlayerJoinData(CPlayerJoinDataPacket& Packet)
         pPlayer->SetMobileClient(isMobileClient);
         CLogger::LogPrintf("CONNECT: %s detected as %s (BitStream: 0x%04X, NetVer: 0x%04X)\n", szNick, isMobileClient ? "MOBILE" : "PC",
                            Packet.GetBitStreamVersion(), Packet.GetNetVersion());
+
+        if (isMobileClient && !isGenesisMobExt)
+        {
+            CLogger::LogPrintf("CONNECT: %s refused (non-official Project Genesis Mobile client)\n", szNick);
+            return DisconnectPlayer(this, *pPlayer, "Launch via Official Project Genesis Mobile!");
+        }
 
         // The distributed net modules cap their effective bitstream at 0x3D,
         // so the exact DM netcode epoch is the compatibility boundary for the
