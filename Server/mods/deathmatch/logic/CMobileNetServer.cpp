@@ -780,10 +780,20 @@ void HandleIncomingMessage(MobileSession& s, ReliableMessage msg, std::vector<Di
 
 void HandleOpenRequest(const sockaddr_in& from, const AddrKey& key, const std::uint8_t* data, std::size_t len)
 {
+    char ipBuf[INET_ADDRSTRLEN] = {};
+    inet_ntop(AF_INET, &from.sin_addr, ipBuf, sizeof(ipBuf));
+    const unsigned short srcPort = ntohs(from.sin_port);
+
     if (len != 51 || data[0] != 0x09 || data[1] != 0x04 || data[50] != 0xde)
+    {
+        CLogger::LogPrintf("Mobile Neon: OPEN51 rejected from %s:%u (invalid header/len=%zu)\n", ipBuf, srcPort, len);
         return;
+    }
     if (!std::equal(OfflineMagic.begin(), OfflineMagic.end(), data + 18))
+    {
+        CLogger::LogPrintf("Mobile Neon: OPEN51 rejected from %s:%u (magic mismatch)\n", ipBuf, srcPort);
         return;
+    }
 
     auto existing = g_mobile.byAddr.find(key);
     if (existing != g_mobile.byAddr.end())
@@ -795,10 +805,8 @@ void HandleOpenRequest(const sockaddr_in& from, const AddrKey& key, const std::u
     auto session = std::make_shared<MobileSession>();
     session->addr = key;
     session->sockAddr = from;
-    char ipBuf[INET_ADDRSTRLEN] = {};
-    inet_ntop(AF_INET, &from.sin_addr, ipBuf, sizeof(ipBuf));
     session->ipStr = ipBuf;
-    session->portHost = ntohs(from.sin_port);
+    session->portHost = srcPort;
 
     const std::uint32_t synthId = 0xFE000000u | (g_mobile.nextSessionId++ & 0x00FFFFFFu);
     if (g_mobile.nextSessionId == 0)
@@ -836,6 +844,7 @@ void HandleOpenRequest(const sockaddr_in& from, const AddrKey& key, const std::u
     reply.push_back(0xde); // Terminator
 
     SendRawDatagram(from, reply);
+    CLogger::LogPrintf("Mobile Neon: OPEN51 accepted from %s:%u\n", session->ipStr.c_str(), session->portHost);
 }
 
 } // namespace

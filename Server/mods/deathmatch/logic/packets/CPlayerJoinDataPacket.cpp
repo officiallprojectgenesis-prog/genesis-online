@@ -29,7 +29,9 @@ bool CPlayerJoinDataPacket::Read(NetBitStreamInterface& BitStream)
     if (!BitStream.ReadBit(m_bOptionalUpdateInfoRequired))
         return false;
 
-    if (BitStream.Read(m_ucGameVersion) && BitStream.ReadStringCharacters(m_strNick, MAX_PLAYER_NICK_LENGTH) &&
+    // Mobile/Android (0x0030) sends fixed 22-byte nicknames; desktop sends MAX_PLAYER_NICK_LENGTH (64)
+    const uint uiNickLength = (BitStream.Version() <= 0x0030) ? 22u : MAX_PLAYER_NICK_LENGTH;
+    if (BitStream.Read(m_ucGameVersion) && BitStream.ReadStringCharacters(m_strNick, uiNickLength) &&
         BitStream.Read(reinterpret_cast<char*>(&m_Password), 16))
     {
         // The original protocol reserved a fixed 32-byte community-login field
