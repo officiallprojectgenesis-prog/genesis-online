@@ -328,7 +328,7 @@ bool CConnectManager::Reconnect(const char* szHost, unsigned short usPort, const
     CVARS_GET("host", targetHost);
     CVARS_GET("port", uiPort);
     if (uiPort == 0 || uiPort > 0xFFFF)
-        uiPort = 22003;
+        uiPort = GENESIS_SERVER_PORT;
     unsigned short targetPort = static_cast<unsigned short>(uiPort);
 
     const bool useSavedPassword = (!szHost || !szHost[0] || targetHost == szHost) && (usPort == 0 || targetPort == usPort);

@@ -322,7 +322,7 @@ void CClientVariables::LoadDefaults()
     DEFAULT("genesis_rp_name", _S(""));
 
     DEFAULT("host", _S("127.0.0.1"));                          // hostname
-    DEFAULT("port", 22003);                                    // port
+    DEFAULT("port", GENESIS_SERVER_PORT);                      // port
     DEFAULT("password", _S(""));                               // password
     DEFAULT("debugfile", _S(""));                              // debug filename
     DEFAULT("console_pos", CVector2D(0, 0));                   // console position

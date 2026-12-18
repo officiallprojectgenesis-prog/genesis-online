@@ -301,7 +301,7 @@ void CCommandFuncs::Connect(const char* szParameters)
     }
 
     // Verify and convert the port number
-    int iPort = szPort ? atoi(szPort) : 22003;
+    int iPort = szPort ? atoi(szPort) : GENESIS_SERVER_PORT;
     if (iPort <= 0 || iPort > 0xFFFF)
     {
         CCore::GetSingleton().GetConsole()->Print(_("connect: Bad port number"));
@@ -310,7 +310,7 @@ void CCommandFuncs::Connect(const char* szParameters)
 
     unsigned short usPort = static_cast<unsigned short>(iPort);
 
-    // [PROJECT: GENESIS] Refuse any connect target that does not match projectgenesis.duckdns.org:22003
+    // [PROJECT: GENESIS] Refuse any connect target that does not match projectgenesis.duckdns.org:30121
     if (!CConnectManager::IsAllowedGenesisTarget(szHost, usPort))
     {
         CCore::GetSingleton().GetConsole()->Printf("connect: Access denied. This client is locked to %s (%s:%u).", GENESIS_BRAND_NAME, GENESIS_SERVER_HOST,

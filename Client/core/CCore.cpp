@@ -3419,7 +3419,7 @@ void CCore::GetConnectParametersFromURI(const char* szURI, std::string& strHost,
     }
 
     // If we got any port, convert it to an integral type
-    usPort = 22003;
+    usPort = GENESIS_SERVER_PORT;
     if (strlen(szPort) > 0)
     {
         usPort = static_cast<unsigned short>(atoi(szPort));
