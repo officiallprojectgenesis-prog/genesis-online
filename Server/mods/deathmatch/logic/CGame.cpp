@@ -2761,7 +2761,17 @@ void CGame::RelayPlayerPuresync(CPacket& Packet)
 
             {
                 bool bTimeForSync = pSendPlayer->IsTimeToReceivePuresyncNearFrom(pPlayer, nearInfo);
-                if (!bUseSimSendList)
+                // Mobile players use CMobileNetServer, which the threaded sim relay (net module) cannot reach:
+                // never put a mobile sender/receiver pair into the sim send list.
+                const bool bMobilePair = CMobileNetServer::IsMobileSocket(pPlayer->GetSocket()) ||
+                                         CMobileNetServer::IsMobileSocket(pSendPlayer->GetSocket());
+                if (bMobilePair && nearInfo.bInPureSyncSimSendList)
+                {
+                    MapRemove(pPlayer->m_PureSyncSimSendList, pSendPlayer);
+                    pPlayer->m_bPureSyncSimSendListDirty = true;
+                    nearInfo.bInPureSyncSimSendList = false;
+                }
+                if (!bUseSimSendList || bMobilePair)
                 {
                     // Standard sending
                     if (bTimeForSync)
@@ -3127,9 +3137,10 @@ void CGame::RelayNearbyPacket(CPacket& Packet)
                 const SViewerInfo& nearInfo = it->second;
                 dassert(MapContains(pPlayer->m_PureSyncSimSendList, pSendPlayer) == nearInfo.bInPureSyncSimSendList);
 
-                if (!nearInfo.bInPureSyncSimSendList)
+                if (!nearInfo.bInPureSyncSimSendList || CMobileNetServer::IsMobileSocket(pPlayer->GetSocket()) ||
+                    CMobileNetServer::IsMobileSocket(pSendPlayer->GetSocket()))
                 {
-                    // If not in sim send list, do send here
+                    // If not in sim send list (or a mobile peer the sim relay cannot reach), do send here
                     sendList.push_back(pSendPlayer);
                 }
             }
