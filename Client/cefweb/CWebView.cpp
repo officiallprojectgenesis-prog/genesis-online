@@ -2008,7 +2008,25 @@ void CWebView::OnAfterCreated(CefRefPtr<CefBrowser> browser)
 {
     if (m_bBeingDestroyed)
     {
-        browser->GetHost()->CloseBrowser(true);
+        // Never call CloseBrowser(true) synchronously inside OnAfterCreated:
+        // in CEF 147, AlloyBrowserHostImpl::CreateInternal accesses web_contents()
+        // immediately after OnAfterCreated returns, and a synchronous close nulls
+        // web_contents_ mid-creation (crashing at libcef.dll+0x1D89BC).
+        struct FDeferredCloseTask final : public CefTask
+        {
+            explicit FDeferredCloseTask(CefRefPtr<CefBrowser> browser_) : browser(std::move(browser_)) {}
+            void Execute() override
+            {
+                if (browser)
+                {
+                    if (auto host = browser->GetHost())
+                        host->CloseBrowser(true);
+                }
+            }
+            CefRefPtr<CefBrowser> browser;
+            IMPLEMENT_REFCOUNTING(FDeferredCloseTask);
+        };
+        CefPostTask(TID_UI, new FDeferredCloseTask(browser));
         return;
     }
 
